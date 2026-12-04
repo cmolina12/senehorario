@@ -1,0 +1,50 @@
+name: Catalog check
+
+# Every morning, check that the Uniandes catalog still answers the way our
+# parser expects and that the live site's search works. A failure opens an
+# issue (one at a time); the next passing run closes it.
+on:
+  schedule:
+    - cron: "0 11 * * *" # 6:00 Bogotá
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check:catalog
+
+      - name: Open an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create catalog-check --color D93F0B --description "Daily catalog check" 2>/dev/null || true
+          open=$(gh issue list --label catalog-check --state open --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "Still failing: $RUN_URL"
+          else
+            gh issue create --label catalog-check --title "Catalog check failing" \
+              --body "The daily catalog check failed: $RUN_URL. The Uniandes catalog may have changed its API, or the site's search is down. The issue closes itself when the check passes again."
+          fi
+
+      - name: Close the issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for n in $(gh issue list --label catalog-check --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Passing again: $RUN_URL"
+          done
