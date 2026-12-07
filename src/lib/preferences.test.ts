@@ -60,6 +60,40 @@ describe("scheduleStats", () => {
     expect(stats.earliestStart).toBe(7 * 60);
     expect(stats.latestEnd).toBe(12 * 60);
   });
+
+  // MMBA4401-style: an 8A class and an 8B class on the same day never meet.
+  it("measures the 8A and 8B weeks apart and counts the busier one", () => {
+    const half = (nrc: string, ptrm: string, meetings: [DayOfWeek, string, string][]) => ({
+      ...section(nrc, meetings),
+      ptrm,
+    });
+    const stats = scheduleStats([
+      half("1", "8A", [["THURSDAY", "07:00", "08:20"]]),
+      half("2", "8B", [["THURSDAY", "11:00", "12:20"], ["FRIDAY", "07:00", "08:20"]]),
+      section("3", [["MONDAY", "09:00", "10:20"]]),
+    ]);
+    expect(stats.gapMinutes).toBe(0); // not 08:20 → 11:00
+    expect(stats.days).toBe(3); // the 8B week: Monday, Thursday, Friday
+    expect(stats.earliestStart).toBe(7 * 60);
+    expect(stats.latestEnd).toBe(12 * 60 + 20);
+  });
+
+  // MEDI3406C 2026-20 sec. 7: Mon–Wed 7:00–15:50, but only for three weeks.
+  it("leaves out meetings that only run for a few weeks", () => {
+    const rotation = section("4", [["MONDAY", "07:00", "15:50"], ["WEDNESDAY", "07:00", "15:50"]]);
+    rotation.meetings = rotation.meetings.map((m) => ({ ...m, startDate: "2026-09-21", endDate: "2026-10-07" }));
+    const weekly = section("5", [["TUESDAY", "09:30", "10:50"]]);
+    weekly.meetings = weekly.meetings.map((m) => ({ ...m, startDate: "2026-08-04", endDate: "2026-11-24" }));
+    const stats = scheduleStats([rotation, weekly]);
+    expect(stats.days).toBe(1);
+    expect(stats.earliestStart).toBe(9 * 60 + 30);
+  });
+
+  it("keeps short meetings when the whole option is that short (intersemestral)", () => {
+    const short = section("6", [["MONDAY", "08:00", "10:00"], ["TUESDAY", "08:00", "10:00"]]);
+    short.meetings = short.meetings.map((m) => ({ ...m, startDate: "2026-06-08", endDate: "2026-06-26" }));
+    expect(scheduleStats([short]).days).toBe(2);
+  });
 });
 
 describe("sortSchedules", () => {

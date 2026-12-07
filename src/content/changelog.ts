@@ -17,6 +17,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   // ---- diciembre 2026 ----
   {
     date: "2026-12",
+    tag: "Mejora",
+    text: "Los órdenes como “Menos huecos” y “Menos días” miden tu semana real: una clase de ciclo 8A y otra de 8B ya no cuentan como hueco, y las rotaciones de pocas semanas no cuentan como días fijos.",
+  },
+  {
+    date: "2026-12",
     tag: "Corrección",
     text: "Un enlace compartido abre la misma opción que vio quien lo envió, aunque tengas otro orden o filtros. Las secciones con pocos cupos ya no se ven como llenas, y puedes marcar el domingo como día libre.",
   },
