@@ -55,7 +55,7 @@ describe("optionSummary", () => {
     ];
     const facts = optionSummary(week, scheduleStats(week));
     expect(facts[0].text).toBe("3 días (jue y vie libres)");
-    expect(facts).toContainEqual({ text: "6:30 en 1 día", warn: true });
-    expect(facts.at(-1)).toEqual({ text: "C5 5: 2 cupos", warn: true });
+    expect(facts).toContainEqual({ icon: "bi-alarm", text: "6:30 en 1 día", warn: true });
+    expect(facts.at(-1)).toEqual({ icon: "bi-people", text: "C5 5: 2 cupos", warn: true });
   });
 });

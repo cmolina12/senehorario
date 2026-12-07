@@ -63,6 +63,8 @@ const listJoin = (items: string[]) =>
 
 export interface SummaryFact {
   text: string;
+  /** Bootstrap icon class. */
+  icon: string;
   /** Something to watch out for (6:30 classes, no lunch, few seats). */
   warn?: boolean;
 }
@@ -76,12 +78,12 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): S
   if (s.days > 0) {
     const free = WEEK_DAYS.slice(0, 5).filter((d) => !s.weekDays.includes(d));
     const freeText = free.length > 0 && free.length <= 2 ? ` (${listJoin(free.map(shortDay))} ${plural(free.length, "libre", "libres")})` : "";
-    facts.push({ text: `${days(s.days)}${freeText}` });
-    facts.push({ text: s.gapMinutes > 0 ? `${duration(s.gapMinutes)} de huecos` : "Sin huecos" });
-    facts.push({ text: `${clock(s.earliestStart)} a ${clock(s.latestEnd)}` });
-    if (s.earlyDays > 0) facts.push({ text: `6:30 en ${days(s.earlyDays)}`, warn: true });
-    if (s.lunchlessDays > 0) facts.push({ text: `Sin almuerzo ${days(s.lunchlessDays)}`, warn: true });
-    if (s.singleClassDays > 0) facts.push({ text: `${days(s.singleClassDays)} con una sola clase` });
+    facts.push({ icon: "bi-calendar3", text: `${days(s.days)}${freeText}` });
+    facts.push({ icon: "bi-hourglass-split", text: s.gapMinutes > 0 ? `${duration(s.gapMinutes)} de huecos` : "Sin huecos" });
+    facts.push({ icon: "bi-clock", text: `${clock(s.earliestStart)} a ${clock(s.latestEnd)}` });
+    if (s.earlyDays > 0) facts.push({ icon: "bi-alarm", text: `6:30 en ${days(s.earlyDays)}`, warn: true });
+    if (s.lunchlessDays > 0) facts.push({ icon: "bi-cup-hot", text: `Sin almuerzo ${days(s.lunchlessDays)}`, warn: true });
+    if (s.singleClassDays > 0) facts.push({ icon: "bi-1-circle", text: `${days(s.singleClassDays)} con una sola clase` });
   }
   // Seats only come up when one is about to run out.
   const tightest = schedule.reduce<ScheduledSection | null>(
@@ -91,7 +93,7 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): S
   if (tightest && tightest.availableSeats <= 3) {
     const n = tightest.availableSeats;
     const name = `${tightest.courseCode} ${tightest.sectionId}`;
-    facts.push({ text: n <= 0 ? `${name} sin cupos` : `${name}: ${n} ${plural(n, "cupo", "cupos")}`, warn: true });
+    facts.push({ icon: "bi-people", text: n <= 0 ? `${name} sin cupos` : `${name}: ${n} ${plural(n, "cupo", "cupos")}`, warn: true });
   }
   return facts;
 }
