@@ -7,6 +7,7 @@ import {
   dayLabel,
   deliveryLabel,
   deliveryNote,
+  isClosedSection,
   professorUrl,
   seatLevel,
   sessionLabel,
@@ -38,6 +39,26 @@ export function SeatMeter({ section }: { section: Section }) {
         <span className="font-semibold text-fg">{section.availableSeats}</span>/{section.totalSeats} cupos
       </span>
     </span>
+  );
+}
+
+/** "Cerrada" chip for sections registered through sisinfo instead of Banner. */
+export function ClosedChip({ section }: { section: Section }) {
+  if (!isClosedSection(section)) return null;
+  return <Chip className="bg-danger/15 text-danger">Cerrada</Chip>;
+}
+
+/** The catalog's note for a section (closed sections, co-requisites, reserved seats…). */
+export function SectionNotes({ section }: { section: Section }) {
+  if (!section.notes) return null;
+  return (
+    <p className="flex gap-1.5 text-xs leading-relaxed text-fg-secondary">
+      <i className="bi bi-info-circle mt-px shrink-0 text-fg-muted" aria-hidden="true"></i>
+      <span>
+        <span className="sr-only">Nota de la oferta: </span>
+        {section.notes}
+      </span>
+    </p>
   );
 }
 
@@ -127,6 +148,7 @@ export function SectionRow({ section, selected, onToggle, showAttrs }: Props) {
             </Chip>
           )}
           {term === "Intersemestral" && <Chip>Intersemestral</Chip>}
+          <ClosedChip section={section} />
         </div>
         <ProfessorLinks professors={section.professors} />
         <div className="flex flex-wrap gap-1">
@@ -142,6 +164,7 @@ export function SectionRow({ section, selected, onToggle, showAttrs }: Props) {
           </div>
         )}
         <SeatMeter section={section} />
+        <SectionNotes section={section} />
       </div>
       <button
         type="button"

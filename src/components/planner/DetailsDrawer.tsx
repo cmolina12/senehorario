@@ -17,7 +17,7 @@ import {
 } from "@/lib/format";
 import type { Pins } from "@/lib/pins";
 import { formatTerm } from "@/lib/terms";
-import { ProfessorLinks, SeatMeter } from "./SectionRow";
+import { ClosedChip, ProfessorLinks, SeatMeter, SectionNotes } from "./SectionRow";
 import type { SelectedEventInfo } from "./usePlanner";
 
 /** Class details: a side drawer on desktop, a bottom sheet on phones. */
@@ -111,8 +111,18 @@ export function DetailsDrawer({
 
           <div className="space-y-1.5">
             <h3 className="text-xs text-fg-muted">Cupos</h3>
-            <SeatMeter section={section} />
+            <div className="flex items-center gap-2">
+              <SeatMeter section={section} />
+              <ClosedChip section={section} />
+            </div>
           </div>
+
+          {section.notes && (
+            <div className="space-y-1.5">
+              <h3 className="text-xs text-fg-muted">Nota de la oferta</h3>
+              <SectionNotes section={section} />
+            </div>
+          )}
 
           {section.professors?.length > 0 && (
             <div className="space-y-1.5">

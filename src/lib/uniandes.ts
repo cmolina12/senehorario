@@ -39,6 +39,7 @@ export interface ApiCourse {
   seatsavail: string;
   campus: string;
   levele?: string | null; // "PRE" or "POS"
+  comments?: string | null; // free text; "|" marks the catalog's line wraps
   schedules: ApiSchedule[] | null;
   instructors: { name: string | null }[] | null;
   attr: { code: string | null }[] | null;
@@ -228,12 +229,18 @@ export function mapToDomain(raw: ApiCourse[]): Course[] {
       totalSeats,
       attrs: (a.attr ?? []).map((x) => x.code).filter((c): c is string => !!c),
       ...(a.levele && { level: a.levele }),
+      ...(cleanNotes(a.comments) && { notes: cleanNotes(a.comments) }),
       ...(cleanTitle(a.title) !== course.title && { title: cleanTitle(a.title) }),
     };
     course.sections.push(section);
   }
 
   return [...courses.values()];
+}
+
+/** The catalog wraps comments with "|" mid-sentence ("Gobierno y|Administración"). */
+export function cleanNotes(comments: string | null | undefined): string {
+  return cleanTitle((comments ?? "").replace(/\|/g, " "));
 }
 
 /** Drops stray control characters (e.g. "ANÁ\x81LISIS") and repeated or non-breaking spaces. */
