@@ -62,6 +62,11 @@ describe("scheduleStats", () => {
   });
 
   // MMBA4401-style: an 8A class and an 8B class on the same day never meet.
+  it("doesn't count the short walk between back-to-back classes as a gap", () => {
+    const backToBack = [section("a", [["MONDAY", "06:30", "07:50"]]), section("b", [["MONDAY", "08:00", "09:20"]])];
+    expect(scheduleStats(backToBack).gapMinutes).toBe(0);
+  });
+
   it("measures the 8A and 8B weeks apart and counts the busier one", () => {
     const half = (nrc: string, ptrm: string, meetings: [DayOfWeek, string, string][]) => ({
       ...section(nrc, meetings),

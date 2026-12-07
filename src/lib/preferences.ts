@@ -65,7 +65,7 @@ export interface ScheduleStats {
   days: number;
   /** Every day with classes in some week of the semester. */
   weekDays: DayOfWeek[];
-  /** Minutes of free time between classes, summed over the week. */
+  /** Minutes of free time between classes, summed over the week (short walks between classes don't count). */
   gapMinutes: number;
   /** Earliest class start of the week (minutes). */
   earliestStart: number;
@@ -99,6 +99,9 @@ function spanDays(m: Meeting): number {
   return span;
 }
 
+/** Breaks this short are the walk to the next class, not a gap. */
+const PASSING_MINUTES = 15;
+
 /** Days, gaps and first/last class times of one kind of week. */
 function weekStats(sections: Section[], isRegular: (m: Meeting) => boolean) {
   const byDay = new Map<DayOfWeek, [number, number][]>();
@@ -118,7 +121,7 @@ function weekStats(sections: Section[], isRegular: (m: Meeting) => boolean) {
     starts.push(intervals[0][0]);
     let curEnd = intervals[0][1];
     for (const [s, e] of intervals.slice(1)) {
-      if (s > curEnd) gapMinutes += s - curEnd;
+      if (s - curEnd > PASSING_MINUTES) gapMinutes += s - curEnd;
       curEnd = Math.max(curEnd, e);
     }
     ends.push(curEnd);
