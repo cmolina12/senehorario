@@ -17,6 +17,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   // ---- diciembre 2026 ----
   {
     date: "2026-12",
+    tag: "Nuevo",
+    text: "Arriba del calendario ves un resumen de cada opción: cuántos días vas, cuántos huecos tienes, a qué hora empiezas y terminas, si es la de menos días o menos huecos de todas, y avisos de clases a las 6:30, días sin almuerzo o cupos por acabarse. El orden Recomendado ahora sí equilibra días en la universidad, huecos, clases a las 6:30, tiempo para almorzar y cupos, y los 10 minutos entre clases seguidas ya no cuentan como hueco.",
+  },
+  {
+    date: "2026-12",
     tag: "Corrección",
     text: "Los enlaces a los profesores en Los Estudiantes aciertan más seguido, y si el perfil no es, la lupa junto al nombre lo busca. Los nombres con «de» o «del», o con tres nombres, ya se muestran en el orden correcto.",
   },

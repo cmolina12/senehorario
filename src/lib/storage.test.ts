@@ -26,6 +26,15 @@ describe("toSnapshot", () => {
     expect(Object.keys(snap!.selectedSectionsByCourse)).toEqual(["MATE1203"]);
   });
 
+  it("keeps the option's section keys, dropping invalid ones", () => {
+    const base = { selectedSectionsByCourse: { MATE1203: [section] }, selectedCoursesMeta: {} };
+    expect(toSnapshot({ ...base, selectedOption: ["202710-1", "202710-2"] })?.selectedOption).toEqual([
+      "202710-1",
+      "202710-2",
+    ]);
+    expect(toSnapshot({ ...base, selectedOption: [1, 2] })?.selectedOption).toBeUndefined();
+  });
+
   it("rejects malformed data", () => {
     expect(toSnapshot(null)).toBeNull();
     expect(toSnapshot({ selectedSectionsByCourse: {}, selectedCoursesMeta: [] })).toBeNull();

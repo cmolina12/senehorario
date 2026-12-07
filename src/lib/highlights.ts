@@ -1,0 +1,99 @@
+// The summary of the option on screen: what its week is like and what it
+// wins among all the options (fewest days, fewest gaps…), written from the
+// same numbers the sort orders use.
+
+import { dayName, plural, WEEK_DAYS } from "./format";
+import { recommendedScore, type ScheduleStats } from "./preferences";
+import type { DayOfWeek, ScheduledSection } from "./types";
+
+interface Criterion {
+  label: string;
+  /** Lower is better. */
+  key: (s: ScheduleStats) => number;
+}
+
+const CRITERIA: Criterion[] = [
+  {
+    label: "Recomendada",
+    // Same order as the "Recomendado" sort, tie-breaks included.
+    key: (s) => (s.minSeats <= 0 ? 1e13 : 0) + recommendedScore(s) * 1e7 + s.gapMinutes * 1e3 - Math.min(s.minSeats, 999),
+  },
+  { label: "Menos días", key: (s) => s.days * 10_000 + s.gapMinutes },
+  { label: "Menos huecos", key: (s) => s.gapMinutes * 100 + s.days },
+  { label: "Sales más temprano", key: (s) => s.latestEnd * 10_000 + s.avgEnd },
+  { label: "Empiezas más tarde", key: (s) => -(s.earliestStart * 10_000 + s.avgStart) },
+  { label: "Cupos más holgados", key: (s) => -(s.minSeats * 100_000 + s.totalSeats) },
+];
+
+export interface Highlight {
+  index: number;
+  labels: string[];
+}
+
+/**
+ * The option that wins each criterion (the first one on ties, so the current
+ * order breaks them), grouped by option. Criteria where every option is the
+ * same are left out, and there's nothing to compare with fewer than two.
+ */
+export function optionHighlights(stats: ScheduleStats[]): Highlight[] {
+  if (stats.length < 2) return [];
+  const byIndex = new Map<number, string[]>();
+  for (const { label, key } of CRITERIA) {
+    const values = stats.map(key);
+    const best = Math.min(...values);
+    if (values.every((v) => v === best)) continue;
+    const index = values.indexOf(best);
+    byIndex.set(index, [...(byIndex.get(index) ?? []), label]);
+  }
+  return [...byIndex].map(([index, labels]) => ({ index, labels }));
+}
+
+const clock = (minutes: number) =>
+  `${Math.floor(minutes / 60)}:${String(Math.round(minutes % 60)).padStart(2, "0")}`;
+
+function duration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+const listJoin = (items: string[]) =>
+  items.length > 1 ? `${items.slice(0, -1).join(", ")} y ${items.at(-1)}` : (items[0] ?? "");
+
+export interface SummaryFact {
+  text: string;
+  /** Bootstrap icon class. */
+  icon: string;
+  /** Something to watch out for (6:30 classes, no lunch, few seats). */
+  warn?: boolean;
+}
+
+const shortDay = (d: DayOfWeek) => dayName(d).slice(0, 3).toLowerCase();
+
+/** Short facts about an option's week, for one line under the option number. */
+export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): SummaryFact[] {
+  const facts: SummaryFact[] = [];
+  const days = (n: number) => `${n} ${plural(n, "día", "días")}`;
+  if (s.days > 0) {
+    const free = WEEK_DAYS.slice(0, 5).filter((d) => !s.weekDays.includes(d));
+    const freeText = free.length > 0 && free.length <= 2 ? ` (${listJoin(free.map(shortDay))} ${plural(free.length, "libre", "libres")})` : "";
+    facts.push({ icon: "bi-calendar3", text: `${days(s.days)}${freeText}` });
+    facts.push({ icon: "bi-hourglass-split", text: s.gapMinutes > 0 ? `${duration(s.gapMinutes)} de huecos` : "Sin huecos" });
+    facts.push({ icon: "bi-clock", text: `${clock(s.earliestStart)} a ${clock(s.latestEnd)}` });
+    if (s.earlyDays > 0) facts.push({ icon: "bi-alarm", text: `6:30 en ${days(s.earlyDays)}`, warn: true });
+    if (s.lunchlessDays > 0) facts.push({ icon: "bi-cup-hot", text: `Sin almuerzo ${days(s.lunchlessDays)}`, warn: true });
+    if (s.singleClassDays > 0) facts.push({ icon: "bi-1-circle", text: `${days(s.singleClassDays)} con una sola clase` });
+  }
+  // Seats only come up when one is about to run out.
+  const tightest = schedule.reduce<ScheduledSection | null>(
+    (min, sec) => (!min || sec.availableSeats < min.availableSeats ? sec : min),
+    null,
+  );
+  if (tightest && tightest.availableSeats <= 3) {
+    const n = tightest.availableSeats;
+    const name = `${tightest.courseCode} ${tightest.sectionId}`;
+    facts.push({ icon: "bi-people", text: n <= 0 ? `${name} sin cupos` : `${name}: ${n} ${plural(n, "cupo", "cupos")}`, warn: true });
+  }
+  return facts;
+}

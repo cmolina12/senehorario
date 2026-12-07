@@ -84,11 +84,13 @@ function makeEvent(
     color,
     ...extra,
   };
+  // Under an hour there's no room for three lines (see .ev-short).
+  const short = toMinutes(meeting.end) - toMinutes(meeting.start) < 60;
   return {
     title: html,
     start: toDateTime(meeting.day, meeting.start),
     end: toDateTime(meeting.day, meeting.end),
-    classNames,
+    classNames: short ? [...classNames, "ev-short"] : classNames,
     extendedProps,
   };
 }

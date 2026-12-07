@@ -181,11 +181,12 @@ export function usePlanner() {
   const [preferences, setPreferencesState] = useState<Preferences>(DEFAULT_PREFERENCES);
   const preferencesRef = useRef<Preferences>(DEFAULT_PREFERENCES);
 
-  const persist = useCallback((sel: Selection, index: number) => {
+  const persist = useCallback((sel: Selection, index: number, option?: ScheduledSection[]) => {
     savePlanningState({
       selectedSectionsByCourse: sel.sections,
       selectedCoursesMeta: sel.meta,
       selectedScheduleIndex: index,
+      selectedOption: option?.map(sectionKey),
       courseGroups: sel.groups ?? [],
       pinnedSections: sel.pins ?? {},
     });
@@ -260,7 +261,7 @@ export function usePlanner() {
       setScheduleIndex(index);
       scheduleIndexRef.current = index;
       setScheduleError(error);
-      persist(sel, index);
+      persist(sel, index, sorted[index]);
     },
     [persist],
   );
@@ -408,9 +409,14 @@ export function usePlanner() {
         snapshot.selectedCoursesMeta,
       );
       setNotice(null);
+      // Find the option by its sections: a new sort order can move it.
+      const keys = new Set(snapshot.selectedOption ?? []);
+      const option = Object.values(sections)
+        .flat()
+        .filter((s) => keys.has(sectionKey(s))) as ScheduledSection[];
       applySelection(
         { sections, meta, groups: snapshot.courseGroups ?? [], pins: snapshot.pinnedSections ?? {} },
-        snapshot.selectedScheduleIndex,
+        option.length > 0 ? { match: option, fallback: snapshot.selectedScheduleIndex } : snapshot.selectedScheduleIndex,
       );
       void refreshFromCatalog({ sections, meta });
     },
@@ -532,9 +538,9 @@ export function usePlanner() {
       if (index < 0 || index >= schedules.length) return;
       setScheduleIndex(index);
       scheduleIndexRef.current = index;
-      persist(selection, index);
+      persist(selection, index, schedules[index]);
     },
-    [schedules.length, selection, persist],
+    [schedules, selection, persist],
   );
 
   /** Replaces the "elige uno" groups and regenerates from the first option. */
