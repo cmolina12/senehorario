@@ -1,32 +1,38 @@
-import type { Highlight } from "@/lib/highlights";
+import { cn } from "@/lib/format";
+import type { Highlight, SummaryFact } from "@/lib/highlights";
 
 interface Props {
   highlights: Highlight[];
   optionIndex: number;
-  summary: string[];
+  summary: SummaryFact[];
 }
 
 /**
- * Above the calendar: a few lines about the option on screen, and what it
- * wins among all the options ("menos días", "menos huecos"…), if anything.
+ * A short strip above the calendar about the option on screen: what it wins
+ * among all the options ("Recomendada", "Menos días"…), then facts about its
+ * week, with the ones to watch out for in the warning color.
  */
 export function OptionInsights({ highlights, optionIndex, summary }: Props) {
   if (summary.length === 0) return null;
-  const wins = highlights.find((h) => h.index === optionIndex)?.labels;
+  const wins = highlights.find((h) => h.index === optionIndex)?.labels ?? [];
   return (
-    <section className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm shadow-card" aria-label="Resumen de la opción">
-      <p className="font-semibold">
-        Opción {optionIndex + 1}
-        {wins && <span className="font-normal text-fg-secondary"> · {wins.join(", ").toLowerCase()}</span>}
-      </p>
-      <ul className="mt-1 grid gap-x-6 gap-y-0.5 text-fg-secondary sm:grid-cols-2">
-        {summary.map((line) => (
-          <li key={line} className="flex gap-1.5">
-            <i className="bi bi-dot -mx-1 text-fg-muted" aria-hidden="true"></i>
-            {line}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div
+      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-2xl border border-border bg-surface px-4 py-2.5 text-sm text-fg-secondary shadow-card"
+      aria-label={`Resumen de la opción ${optionIndex + 1}`}
+      role="note"
+    >
+      {wins.map((label) => (
+        <span key={label} className="inline-flex items-center gap-1 font-semibold whitespace-nowrap text-accent-hover">
+          <i className="bi bi-star-fill text-[0.75em]" aria-hidden="true"></i>
+          {label}
+        </span>
+      ))}
+      {summary.map((fact) => (
+        <span key={fact.text} className={cn("whitespace-nowrap", fact.warn && "font-medium text-warning")}>
+          {fact.warn && <i className="bi bi-exclamation-triangle-fill mr-1 text-[0.8em]" aria-hidden="true"></i>}
+          {fact.text}
+        </span>
+      ))}
+    </div>
   );
 }

@@ -38,24 +38,24 @@ describe("optionHighlights", () => {
 });
 
 describe("optionSummary", () => {
+  const texts = (sections: ScheduledSection[]) => optionSummary(sections, scheduleStats(sections)).map((f) => f.text);
+
   it("describes the week and the tightest section", () => {
-    expect(optionSummary(oneDay, scheduleStats(oneDay))).toEqual([
-      "Vas 1 día a la universidad.",
-      "5 h de huecos entre clases en la semana.",
-      "Empiezas desde las 10:00 y terminas a más tardar a las 18:00.",
-      "Todas tus secciones tienen al menos 20 cupos libres.",
+    expect(texts(oneDay)).toEqual([
+      "1 día",
+      "5 h de huecos",
+      "10:00 a 18:00",
     ]);
   });
 
-  it("names free weekdays and warns about nearly full sections", () => {
+  it("names free weekdays and flags 6:30 classes and nearly full sections", () => {
     const week = [
-      section("4", [["MONDAY", "08:00", "09:30"], ["WEDNESDAY", "08:00", "09:30"]]),
-      section("5", [["TUESDAY", "10:00", "11:30"]], 2),
+      section("4", [["MONDAY", "06:30", "07:50"], ["WEDNESDAY", "08:00", "09:20"]]),
+      section("5", [["TUESDAY", "10:00", "11:20"]], 2),
     ];
-    const lines = optionSummary(week, scheduleStats(week));
-    expect(lines[0]).toBe("Vas 3 días a la universidad, con jueves y viernes libres.");
-    expect(lines[1]).toBe("Sin huecos entre clases.");
-    expect(lines).toContain("3 días con una sola clase.");
-    expect(lines.at(-1)).toBe("Ojo: C5 sección 5 solo tiene 2 cupos.");
+    const facts = optionSummary(week, scheduleStats(week));
+    expect(facts[0].text).toBe("3 días (jue y vie libres)");
+    expect(facts).toContainEqual({ text: "6:30 en 1 día", warn: true });
+    expect(facts.at(-1)).toEqual({ text: "C5 5: 2 cupos", warn: true });
   });
 });

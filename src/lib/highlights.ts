@@ -4,7 +4,7 @@
 
 import { dayName, plural, WEEK_DAYS } from "./format";
 import { recommendedScore, type ScheduleStats } from "./preferences";
-import type { ScheduledSection } from "./types";
+import type { DayOfWeek, ScheduledSection } from "./types";
 
 interface Criterion {
   label: string;
@@ -61,37 +61,37 @@ function duration(minutes: number): string {
 const listJoin = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")} y ${items.at(-1)}` : (items[0] ?? "");
 
-/** A few plain sentences about an option's week. */
-export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): string[] {
-  const lines: string[] = [];
+export interface SummaryFact {
+  text: string;
+  /** Something to watch out for (6:30 classes, no lunch, few seats). */
+  warn?: boolean;
+}
+
+const shortDay = (d: DayOfWeek) => dayName(d).slice(0, 3).toLowerCase();
+
+/** Short facts about an option's week, for one line under the option number. */
+export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): SummaryFact[] {
+  const facts: SummaryFact[] = [];
+  const days = (n: number) => `${n} ${plural(n, "día", "días")}`;
   if (s.days > 0) {
     const free = WEEK_DAYS.slice(0, 5).filter((d) => !s.weekDays.includes(d));
-    const freeText =
-      free.length > 0 && free.length <= 2
-        ? `, con ${listJoin(free.map((d) => dayName(d).toLowerCase()))} ${plural(free.length, "libre", "libres")}`
-        : "";
-    lines.push(`Vas ${s.days} ${plural(s.days, "día", "días")} a la universidad${freeText}.`);
-    lines.push(s.gapMinutes > 0 ? `${duration(s.gapMinutes)} de huecos entre clases en la semana.` : "Sin huecos entre clases.");
-    lines.push(`Empiezas desde las ${clock(s.earliestStart)} y terminas a más tardar a las ${clock(s.latestEnd)}.`);
-    const days = (n: number) => `${n} ${plural(n, "día", "días")}`;
-    if (s.earlyDays > 0) lines.push(`${days(s.earlyDays)} con clase a las 6:30.`);
-    if (s.singleClassDays > 0) lines.push(`${days(s.singleClassDays)} con una sola clase.`);
-    if (s.lunchlessDays > 0) lines.push(`${days(s.lunchlessDays)} sin espacio para almorzar entre 12:00 y 14:00.`);
+    const freeText = free.length > 0 && free.length <= 2 ? ` (${listJoin(free.map(shortDay))} ${plural(free.length, "libre", "libres")})` : "";
+    facts.push({ text: `${days(s.days)}${freeText}` });
+    facts.push({ text: s.gapMinutes > 0 ? `${duration(s.gapMinutes)} de huecos` : "Sin huecos" });
+    facts.push({ text: `${clock(s.earliestStart)} a ${clock(s.latestEnd)}` });
+    if (s.earlyDays > 0) facts.push({ text: `6:30 en ${days(s.earlyDays)}`, warn: true });
+    if (s.lunchlessDays > 0) facts.push({ text: `Sin almuerzo ${days(s.lunchlessDays)}`, warn: true });
+    if (s.singleClassDays > 0) facts.push({ text: `${days(s.singleClassDays)} con una sola clase` });
   }
+  // Seats only come up when one is about to run out.
   const tightest = schedule.reduce<ScheduledSection | null>(
     (min, sec) => (!min || sec.availableSeats < min.availableSeats ? sec : min),
     null,
   );
-  if (tightest) {
-    const name = `${tightest.courseCode} sección ${tightest.sectionId}`;
+  if (tightest && tightest.availableSeats <= 3) {
     const n = tightest.availableSeats;
-    lines.push(
-      n <= 0
-        ? `${name} no tiene cupos libres.`
-        : n <= 3
-          ? `Ojo: ${name} solo tiene ${n} ${plural(n, "cupo", "cupos")}.`
-          : `Todas tus secciones tienen al menos ${n} cupos libres.`,
-    );
+    const name = `${tightest.courseCode} ${tightest.sectionId}`;
+    facts.push({ text: n <= 0 ? `${name} sin cupos` : `${name}: ${n} ${plural(n, "cupo", "cupos")}`, warn: true });
   }
-  return lines;
+  return facts;
 }
