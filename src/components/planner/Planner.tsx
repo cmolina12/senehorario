@@ -6,6 +6,8 @@ import { NewsLink } from "@/components/NewsLink";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { blockEvents, courseColor, visibleRange } from "@/lib/calendar-events";
 import { cn } from "@/lib/format";
+import { optionHighlights, optionSummary } from "@/lib/highlights";
+import { scheduleStats } from "@/lib/preferences";
 import {
   loadSavedPlans,
   persistSavedPlans,
@@ -57,6 +59,12 @@ export function Planner() {
 
   // The catalog may publish several terms at once; work on one at a time.
   // A non-empty selection pins the term; otherwise use the user's pick or the newest term seen.
+  const optionStats = useMemo(() => schedules.map(scheduleStats), [schedules]);
+  const highlights = useMemo(() => optionHighlights(optionStats), [optionStats]);
+  const summary = useMemo(
+    () => (schedules[scheduleIndex] && optionStats[scheduleIndex] ? optionSummary(schedules[scheduleIndex], optionStats[scheduleIndex]) : []),
+    [schedules, scheduleIndex, optionStats],
+  );
   const knownTerms = useMemo(
     () =>
       sortTerms([
@@ -315,6 +323,8 @@ export function Planner() {
                 : null
             }
             preferences={preferences}
+            highlights={highlights}
+            summary={summary}
             onPreferencesChange={planner.setPreferences}
           />
         </main>

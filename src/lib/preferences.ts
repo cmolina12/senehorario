@@ -63,6 +63,8 @@ export function sectionConflict(section: Section, p: Preferences): string | null
 export interface ScheduleStats {
   /** Distinct days with classes. */
   days: number;
+  /** Every day with classes in some week of the semester. */
+  weekDays: DayOfWeek[];
   /** Minutes of free time between classes, summed over the week. */
   gapMinutes: number;
   /** Earliest class start of the week (minutes). */
@@ -121,7 +123,7 @@ function weekStats(sections: Section[], isRegular: (m: Meeting) => boolean) {
     }
     ends.push(curEnd);
   }
-  return { days: byDay.size, gapMinutes, starts, ends };
+  return { days: byDay.size, dayList: [...byDay.keys()], gapMinutes, starts, ends };
 }
 
 /**
@@ -147,6 +149,7 @@ export function scheduleStats(sections: Section[]): ScheduleStats {
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
   return {
     days: Math.max(...weeks.map((w) => w.days)),
+    weekDays: [...new Set(weeks.flatMap((w) => w.dayList))],
     gapMinutes: Math.max(...weeks.map((w) => w.gapMinutes)),
     earliestStart: starts.length ? Math.min(...starts) : 0,
     latestEnd: ends.length ? Math.max(...ends) : 0,
@@ -157,11 +160,23 @@ export function scheduleStats(sections: Section[]): ScheduleStats {
   };
 }
 
-/** Orders options by the chosen mode; "default" keeps generation order. Stable. */
+/**
+ * How inconvenient an option's week is, in rough minutes (lower is better):
+ * each day on campus counts like an hour and a half of commuting, plus the
+ * gaps, starting before 8:00 (twice, since 6:30 classes are the ones people
+ * dread) or finishing after 18:00 on average, and the risk of a section
+ * filling up. Behind the "Recomendado" order.
+ */
+export function balancedScore(s: ScheduleStats): number {
+  const seatRisk = s.minSeats <= 0 ? 300 : s.minSeats <= 3 ? 60 : 0;
+  return s.days * 90 + s.gapMinutes + 2 * Math.max(0, 480 - s.avgStart) + Math.max(0, s.avgEnd - 1080) + seatRisk;
+}
+
+/** Orders options by the chosen mode. Stable, so ties keep generation order. */
 export function sortSchedules<T extends Section>(schedules: T[][], mode: SortMode): T[][] {
-  if (mode === "default") return schedules;
   const keyed = schedules.map((schedule, i) => ({ schedule, i, s: scheduleStats(schedule) }));
-  const cmp: Record<Exclude<SortMode, "default">, (a: ScheduleStats, b: ScheduleStats) => number> = {
+  const cmp: Record<SortMode, (a: ScheduleStats, b: ScheduleStats) => number> = {
+    default: (a, b) => balancedScore(a) - balancedScore(b),
     fewestGaps: (a, b) => a.gapMinutes - b.gapMinutes || a.days - b.days,
     fewestDays: (a, b) => a.days - b.days || a.gapMinutes - b.gapMinutes,
     lateStart: (a, b) => b.earliestStart - a.earliestStart || b.avgStart - a.avgStart,

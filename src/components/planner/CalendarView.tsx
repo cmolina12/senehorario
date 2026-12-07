@@ -6,6 +6,7 @@ import { EmptyState, IconButton, Spinner } from "@/components/ui";
 import { courseColor, type VisibleRange } from "@/lib/calendar-events";
 import { clockTime, cn, plural, sessionLabel, sessionsSummary, titleCase } from "@/lib/format";
 import { usePresence } from "@/lib/use-presence";
+import type { Highlight } from "@/lib/highlights";
 import type { Preferences } from "@/lib/preferences";
 
 import { MAX_SCHEDULES } from "@/lib/scheduler";
@@ -13,6 +14,7 @@ import { formatTerm } from "@/lib/terms";
 import type { ScheduledSection } from "@/lib/types";
 import { AgendaView } from "./AgendaView";
 import { NrcList } from "./NrcList";
+import { OptionInsights } from "./OptionInsights";
 import { PreferencesPanel } from "./PreferencesPanel";
 import { SharePanel } from "./SharePanel";
 import type { PlanNotice, SelectedEventInfo } from "./usePlanner";
@@ -45,6 +47,9 @@ interface Props {
   shareQuery: string | null;
   preferences: Preferences;
   onPreferencesChange: (next: Preferences) => void;
+  highlights: Highlight[];
+  /** A few lines about the option on screen. */
+  summary: string[];
 }
 
 export function CalendarView({
@@ -69,6 +74,8 @@ export function CalendarView({
   shareQuery,
   preferences,
   onPreferencesChange,
+  highlights,
+  summary,
 }: Props) {
   const { rendered: shownNotice, closing: noticeClosing } = usePresence(notice);
   return (
@@ -164,6 +171,15 @@ export function CalendarView({
           </div>
           <IconButton icon="bi-x-lg" label="Cerrar aviso" className="-mt-1.5 -mr-2 size-8 text-xs" onClick={onDismissNotice} />
         </div>
+      )}
+
+      {schedule && !error && (
+        <OptionInsights
+          highlights={highlights}
+          optionIndex={optionIndex}
+          summary={summary}
+          onOptionChange={onOptionChange}
+        />
       )}
 
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_hsl(var(--shadow-color)/0.04)]">

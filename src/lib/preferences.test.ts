@@ -101,8 +101,9 @@ describe("sortSchedules", () => {
   const spread = [section("b", [["MONDAY", "08:00", "09:00"]]), section("c", [["TUESDAY", "15:00", "16:00"]])];
   const gappy = [section("d", [["MONDAY", "10:00", "11:00"], ["MONDAY", "15:00", "16:00"]])];
 
-  it("keeps generation order by default", () => {
-    expect(sortSchedules([spread, compact], "default")).toEqual([spread, compact]);
+  it("recommends the option with the least inconvenient week by default", () => {
+    expect(sortSchedules([spread, compact], "default")).toEqual([compact, spread]);
+    expect(sortSchedules([compact, compact], "default")).toEqual([compact, compact]);
   });
 
   it("orders by gaps, days, start and end", () => {
