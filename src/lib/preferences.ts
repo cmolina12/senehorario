@@ -2,7 +2,7 @@
 // days to keep free, and blocked time (work, lunch, sports…).
 
 import { meetingsOverlap, toMinutes } from "./scheduler";
-import type { DayOfWeek, Section } from "./types";
+import type { DayOfWeek, Meeting, Section } from "./types";
 
 export type SortMode = "default" | "fewestGaps" | "fewestDays" | "lateStart" | "earlyEnd" | "mostSeats";
 
@@ -59,6 +59,7 @@ export function sectionConflict(section: Section, p: Preferences): string | null
   return null;
 }
 
+/** Measured over the regular week: one-off sessions and short rotations don't count. */
 export interface ScheduleStats {
   /** Distinct days with classes. */
   days: number;
@@ -78,10 +79,29 @@ export interface ScheduleStats {
   totalSeats: number;
 }
 
-export function scheduleStats(sections: Section[]): ScheduleStats {
+/**
+ * Meetings that run for less than this many days (a two-week rotation, an
+ * intensive block) aren't part of the regular week, like one-off sessions,
+ * unless the whole option is that short (intersemestral courses).
+ */
+const MIN_WEEKLY_SPAN_DAYS = 28;
+
+// Options share their meeting objects, so each span is parsed once.
+const spans = new WeakMap<Meeting, number>();
+function spanDays(m: Meeting): number {
+  let span = spans.get(m);
+  if (span === undefined) {
+    span = m.startDate && m.endDate ? (Date.parse(m.endDate) - Date.parse(m.startDate)) / 86_400_000 : Infinity;
+    spans.set(m, span);
+  }
+  return span;
+}
+
+/** Days, gaps and first/last class times of one kind of week. */
+function weekStats(sections: Section[], isRegular: (m: Meeting) => boolean) {
   const byDay = new Map<DayOfWeek, [number, number][]>();
   for (const s of sections) {
-    for (const m of s.meetings) {
+    for (const m of s.meetings.filter(isRegular)) {
       const list = byDay.get(m.day) ?? [];
       list.push([toMinutes(m.start), toMinutes(m.end)]);
       byDay.set(m.day, list);
@@ -101,11 +121,33 @@ export function scheduleStats(sections: Section[]): ScheduleStats {
     }
     ends.push(curEnd);
   }
+  return { days: byDay.size, gapMinutes, starts, ends };
+}
+
+/**
+ * Stats of an option's regular week. With half-semester sections, the 8A and
+ * 8B weeks are measured apart (they never meet) and the busier one counts.
+ */
+export function scheduleStats(sections: Section[]): ScheduleStats {
+  let longest = 0;
+  for (const s of sections) for (const m of s.meetings) if (Number.isFinite(spanDays(m))) longest = Math.max(longest, spanDays(m));
+  const isRegular = (m: Meeting) => {
+    const span = spanDays(m); // Infinity for older saved plans without dates
+    return span >= MIN_WEEKLY_SPAN_DAYS || span * 2 >= longest;
+  };
+  const hasHalves = sections.some((s) => s.ptrm === "8A" || s.ptrm === "8B");
+  const weeks = (
+    hasHalves
+      ? [sections.filter((s) => s.ptrm !== "8B"), sections.filter((s) => s.ptrm !== "8A")]
+      : [sections]
+  ).map((week) => weekStats(week, isRegular));
+  const starts = weeks.flatMap((w) => w.starts);
+  const ends = weeks.flatMap((w) => w.ends);
 
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
   return {
-    days: byDay.size,
-    gapMinutes,
+    days: Math.max(...weeks.map((w) => w.days)),
+    gapMinutes: Math.max(...weeks.map((w) => w.gapMinutes)),
     earliestStart: starts.length ? Math.min(...starts) : 0,
     latestEnd: ends.length ? Math.max(...ends) : 0,
     avgStart: avg(starts),
