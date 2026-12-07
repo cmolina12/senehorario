@@ -17,6 +17,8 @@ describe("professorSlug", () => {
     expect(professorSlug("JAVIER ALONSO BAENA DEL VALLE")).toBe("javier-baena-del-valle");
     expect(professorSlug("FELIPE GUHL NANNETTI")).toBe("felipe-guhl-nannetti");
     expect(professorSlug("BOGDAN NITESCU")).toBe("bogdan-nitescu");
+    expect(professorSlug("MARIA ISABEL SIERRA ROJAS")).toBe("maria-isabel-sierra-rojas");
+    expect(professorSlug("JUAN PABLO CASTILLO GUTIERREZ")).toBe("juan-pablo-castillo-gutierrez");
   });
 
   it("strips accents and punctuation", () => {

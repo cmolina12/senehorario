@@ -34,14 +34,20 @@ export function slugify(text: string): string {
     .replace(/\s+/g, "-");
 }
 
+// First names that usually go with the second one ("Maria Isabel", "Juan Pablo").
+const COMPOUND_FIRST = new Set(["ana", "jose", "juan", "luz", "maria"]);
+
 /**
  * Best guess at a profile slug for a display name ("Nombre1 Nombre2
  * Apellido1 Apellido2"): the first given name and both surnames, the most
- * common form on Los Estudiantes ("andres-medaglia-gonzalez").
+ * common form on Los Estudiantes ("andres-medaglia-gonzalez"), keeping both
+ * given names when the first is one like Maria or Juan.
  */
 export function professorSlug(name: string): string {
   const p = nameParts(name);
-  const guess = p.length >= 4 && p.length <= 5 ? [p[0], ...p.slice(-2)] : p;
+  const surnames = p.slice(-2);
+  const given = COMPOUND_FIRST.has(slugify(p[0] ?? "")) ? p.slice(0, 2) : p.slice(0, 1);
+  const guess = p.length >= 4 ? [...given, ...surnames] : p;
   return slugify(guess.join(" "));
 }
 

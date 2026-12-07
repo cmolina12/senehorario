@@ -2,6 +2,8 @@
 // Port of the Spring Boot CourseService: fetches raw sections and groups them
 // into Course -> Section -> Meeting.
 
+import { GIVEN_NAMES } from "./given-names";
+import { NAME_FIXES } from "./professor-name-fixes";
 import { nameParts } from "./professors";
 import { firstOccurrence } from "./ics";
 import type { Course, DayOfWeek, Meeting, Section } from "./types";
@@ -322,19 +324,21 @@ function parseDays(s: ApiSchedule): DayOfWeek[] {
 /** The catalog lists names as "SURNAMES GIVEN-NAMES"; flip them to "GIVEN-NAMES SURNAMES". */
 export function reorderProfessorName(name: string): string {
   if (!name.trim()) return name;
+  const fixed = NAME_FIXES[name.trim().split(/\s+/).join(" ").toUpperCase()];
+  if (fixed) return fixed;
   const p = nameParts(name);
   switch (p.length) {
     case 2:
       return `${p[1]} ${p[0]}`;
     case 3:
+      // "DAROCA MARIA EMILIE" is one surname and two given names.
+      if (GIVEN_NAMES.has(p[1].toUpperCase())) return `${p[1]} ${p[2]} ${p[0]}`;
       return `${p[2]} ${p[0]} ${p[1]}`;
     case 4:
       return `${p[2]} ${p[3]} ${p[0]} ${p[1]}`;
-    case 5:
-      // Usually two surnames and three given names.
-      return `${p[2]} ${p[3]} ${p[4]} ${p[0]} ${p[1]}`;
     default:
-      return name;
+      // Longer names are usually two surnames and three or more given names.
+      return p.length > 4 ? [...p.slice(2), p[0], p[1]].join(" ") : name;
   }
 }
 
