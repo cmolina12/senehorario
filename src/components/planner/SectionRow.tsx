@@ -16,6 +16,7 @@ import {
   termLabel,
   titleCase,
 } from "@/lib/format";
+import { professorSearchUrl } from "@/lib/professors";
 import type { Section } from "@/lib/types";
 
 const SEAT_COLORS = {
@@ -62,7 +63,10 @@ export function SectionNotes({ section }: { section: Section }) {
   );
 }
 
-/** Professor names linking to their Los Estudiantes profile. */
+/**
+ * Professor names linking to their Los Estudiantes profile (a best guess at
+ * the URL), each with a search icon in case the guess misses.
+ */
 export function ProfessorLinks({ professors, size = "sm" }: { professors: string[]; size?: "sm" | "xs" }) {
   if (!professors?.length) return null;
   return (
@@ -77,6 +81,16 @@ export function ProfessorLinks({ professors, size = "sm" }: { professors: string
             title="Ver en Los Estudiantes"
           >
             {titleCase(prof)}
+          </a>
+          <a
+            href={professorSearchUrl(prof)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-1 text-fg-muted transition hover:text-fg"
+            title="¿No es su perfil? Buscar en Los Estudiantes"
+            aria-label={`Buscar a ${titleCase(prof)} en Los Estudiantes`}
+          >
+            <i className="bi bi-search text-[0.8em]" aria-hidden="true"></i>
           </a>
           {i < professors.length - 1 && ", "}
         </Fragment>

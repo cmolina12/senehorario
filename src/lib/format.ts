@@ -1,5 +1,6 @@
 // Display helpers used across the planner UI.
 
+import { PROFESSORS_BASE, professorSlug } from "./professors";
 import type { DayOfWeek, Meeting, Section } from "./types";
 
 const DAY_LABELS: Record<string, string> = {
@@ -120,9 +121,9 @@ export function termLabel(section: Pick<Section, "term">): string {
   return section.term;
 }
 
-/** Our resolver, which redirects to the professor's Los Estudiantes page. */
+/** Best-guess link to a professor's Los Estudiantes profile. */
 export function professorUrl(name: string): string {
-  return `/api/profesor?n=${encodeURIComponent(name.trim())}`;
+  return PROFESSORS_BASE + professorSlug(name);
 }
 
 // Spanish connectors stay lowercase unless they start the text.
