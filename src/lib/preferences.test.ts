@@ -4,6 +4,8 @@ import {
   activeFilterCount,
   scheduleStats,
   sectionConflict,
+  gapCost,
+  recommendedScore,
   sortSchedules,
   toPreferences,
   type Preferences,
@@ -145,5 +147,77 @@ describe("toPreferences", () => {
     expect(p.blocks).toEqual([{ id: "block-0", day: "MONDAY", start: "12:00", end: "13:00" }]);
     expect(activeFilterCount(p)).toBe(3);
     expect(toPreferences(null)).toEqual(DEFAULT_PREFERENCES);
+  });
+});
+
+describe("Recomendado", () => {
+  const DAYS: Record<string, DayOfWeek> = { L: "MONDAY", M: "TUESDAY", I: "WEDNESDAY", J: "THURSDAY", V: "FRIDAY" };
+  const pad = (n: number) => String(n).padStart(2, "0");
+  // week("LI 8:00", "M 12:30/50"): one section per spec, 80 minutes unless "/50".
+  const week = (...specs: string[]) =>
+    specs.map((spec, i) => {
+      const [days, time] = spec.split(" ");
+      const [hm, len = "80"] = time.split("/");
+      const [h, m] = hm.split(":").map(Number);
+      const end = h * 60 + m + Number(len);
+      return section(
+        String(i),
+        [...days].map((d) => [DAYS[d], `${pad(h)}:${pad(m)}`, `${pad(Math.floor(end / 60))}:${pad(end % 60)}`]),
+        20,
+      );
+    });
+  const score = (sections: Section[]) => recommendedScore(scheduleStats(sections));
+
+  // The same student every time: 5 courses of 2 x 80 minutes plus a 50-minute lab.
+  const WEEKS = {
+    compacto: week("LI 8:00", "LI 9:30", "LI 11:00", "MJ 9:30", "MJ 11:00", "M 12:30/50"),
+    tresDiasViernesLab: week("LI 8:00", "LI 9:30", "LI 11:00", "LI 14:00", "LI 15:30", "V 8:00/50"),
+    almuerzoLargo: week("LI 9:30", "LI 11:00", "LI 14:00", "MJ 9:30", "MJ 11:00", "M 12:30/50"),
+    dosSeisYMedia: week("LI 6:30", "LI 8:00", "LI 9:30", "MJ 9:30", "MJ 11:00", "M 12:30/50"),
+    sinAlmuerzo: week("LI 9:30", "LI 11:00", "LI 12:30", "LI 14:00", "MJ 11:00", "M 12:30/50"),
+    nocturno: week("LI 14:00", "LI 15:30", "LI 17:00", "LI 18:30", "MJ 17:00", "M 18:30/50"),
+    cincoDias: week("LI 9:30", "LI 11:00", "MJ 9:30", "MJ 11:00", "LV 14:00", "J 12:30/50"),
+  };
+
+  it("counts single-class days, 6:30 days and days without lunch", () => {
+    const s = scheduleStats(WEEKS.tresDiasViernesLab);
+    expect([s.days, s.singleClassDays, s.earlyDays, s.lunchlessDays]).toEqual([3, 1, 0, 0]);
+    expect(scheduleStats(WEEKS.dosSeisYMedia).earlyDays).toBe(2);
+    expect(scheduleStats(WEEKS.sinAlmuerzo).lunchlessDays).toBe(2);
+  });
+
+  it("doesn't count a meeting the catalog lists twice as two classes", () => {
+    const twice = [section("a", [["FRIDAY", "10:00", "10:50"], ["FRIDAY", "10:00", "10:50"]])];
+    expect(scheduleStats(twice).singleClassDays).toBe(1);
+  });
+
+  it("prices long gaps below several short ones, and never less for a longer gap", () => {
+    expect(gapCost(10)).toBe(0);
+    expect(gapCost(40) * 2).toBeGreaterThan(gapCost(100));
+    for (let g = 16; g < 400; g++) expect(gapCost(g + 1)).toBeGreaterThanOrEqual(gapCost(g));
+  });
+
+  it("ranks the example weeks", () => {
+    const names = Object.keys(WEEKS) as (keyof typeof WEEKS)[];
+    const ranked = sortSchedules(Object.values(WEEKS), "default").map((w) => {
+      const name = names.find((n) => WEEKS[n] === w)!;
+      return `${name} ${score(w)}`;
+    });
+    expect(ranked).toEqual([
+      "compacto 600",
+      "tresDiasViernesLab 674",
+      "almuerzoLargo 734",
+      "dosSeisYMedia 780",
+      "sinAlmuerzo 780",
+      "nocturno 810",
+      "cincoDias 907",
+    ]);
+  });
+
+  it("puts options with a full section last, and nearly full ones a little lower", () => {
+    const full = week("LI 8:00").map((s) => ({ ...s, availableSeats: 0 }));
+    expect(sortSchedules([full, WEEKS.cincoDias], "default")[0]).toBe(WEEKS.cincoDias);
+    const tight = WEEKS.compacto.map((s, i) => ({ ...s, availableSeats: i === 0 ? 2 : 20 }));
+    expect(score(tight) - score(WEEKS.compacto)).toBe(60);
   });
 });

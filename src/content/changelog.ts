@@ -18,7 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12",
     tag: "Nuevo",
-    text: "Arriba del calendario ves un resumen de cada opción: cuántos días vas, cuántos huecos tienes, a qué hora empiezas y terminas, sus cupos, y si es la de menos días o menos huecos de todas. El orden Recomendado ahora sí equilibra días, huecos, horarios y cupos, y los 10 minutos entre clases seguidas ya no cuentan como hueco.",
+    text: "Arriba del calendario ves un resumen de cada opción: cuántos días vas, cuántos huecos tienes, a qué hora empiezas y terminas, sus cupos, y si es la de menos días o menos huecos de todas. El orden Recomendado ahora sí equilibra días en la universidad, huecos, clases a las 6:30, tiempo para almorzar y cupos, y los 10 minutos entre clases seguidas ya no cuentan como hueco.",
   },
   {
     date: "2026-12",

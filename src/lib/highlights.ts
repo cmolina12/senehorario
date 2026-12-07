@@ -3,7 +3,7 @@
 // same numbers the sort orders use.
 
 import { dayName, plural, WEEK_DAYS } from "./format";
-import { balancedScore, type ScheduleStats } from "./preferences";
+import { recommendedScore, type ScheduleStats } from "./preferences";
 import type { ScheduledSection } from "./types";
 
 interface Criterion {
@@ -13,7 +13,11 @@ interface Criterion {
 }
 
 const CRITERIA: Criterion[] = [
-  { label: "Recomendada", key: balancedScore },
+  {
+    label: "Recomendada",
+    // Same order as the "Recomendado" sort, tie-breaks included.
+    key: (s) => (s.minSeats <= 0 ? 1e13 : 0) + recommendedScore(s) * 1e7 + s.gapMinutes * 1e3 - Math.min(s.minSeats, 999),
+  },
   { label: "Menos días", key: (s) => s.days * 10_000 + s.gapMinutes },
   { label: "Menos huecos", key: (s) => s.gapMinutes * 100 + s.days },
   { label: "Sales más temprano", key: (s) => s.latestEnd * 10_000 + s.avgEnd },
@@ -69,6 +73,10 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): s
     lines.push(`Vas ${s.days} ${plural(s.days, "día", "días")} a la universidad${freeText}.`);
     lines.push(s.gapMinutes > 0 ? `${duration(s.gapMinutes)} de huecos entre clases en la semana.` : "Sin huecos entre clases.");
     lines.push(`Empiezas desde las ${clock(s.earliestStart)} y terminas a más tardar a las ${clock(s.latestEnd)}.`);
+    const days = (n: number) => `${n} ${plural(n, "día", "días")}`;
+    if (s.earlyDays > 0) lines.push(`${days(s.earlyDays)} con clase a las 6:30.`);
+    if (s.singleClassDays > 0) lines.push(`${days(s.singleClassDays)} con una sola clase.`);
+    if (s.lunchlessDays > 0) lines.push(`${days(s.lunchlessDays)} sin espacio para almorzar entre 12:00 y 14:00.`);
   }
   const tightest = schedule.reduce<ScheduledSection | null>(
     (min, sec) => (!min || sec.availableSeats < min.availableSeats ? sec : min),

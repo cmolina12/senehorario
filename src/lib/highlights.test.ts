@@ -55,6 +55,7 @@ describe("optionSummary", () => {
     const lines = optionSummary(week, scheduleStats(week));
     expect(lines[0]).toBe("Vas 3 días a la universidad, con jueves y viernes libres.");
     expect(lines[1]).toBe("Sin huecos entre clases.");
-    expect(lines[3]).toBe("Ojo: C5 sección 5 solo tiene 2 cupos.");
+    expect(lines).toContain("3 días con una sola clase.");
+    expect(lines.at(-1)).toBe("Ojo: C5 sección 5 solo tiene 2 cupos.");
   });
 });

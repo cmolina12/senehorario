@@ -79,6 +79,13 @@ export interface ScheduleStats {
   minSeats: number;
   /** Free seats across all its sections. */
   totalSeats: number;
+  /** "Recomendado" minutes of hassle of its worse week, before seats. */
+  hassle: number;
+  /** In that week: days with a single class, with a class before 7:00, ending after 18:20, and with no time for lunch. */
+  singleClassDays: number;
+  earlyDays: number;
+  lateDays: number;
+  lunchlessDays: number;
 }
 
 /**
@@ -102,7 +109,32 @@ function spanDays(m: Meeting): number {
 /** Breaks this short are the walk to the next class, not a gap. */
 const PASSING_MINUTES = 15;
 
-/** Days, gaps and first/last class times of one kind of week. */
+// "Recomendado" weights, in minutes of hassle per week. Designed with the
+// reasoning in the PR: a day on campus is mostly its commute, a day with a
+// single class wastes that commute, 6:30 classes are dreaded, and the first
+// 45 minutes of a gap are wasted while the rest can be used for lunch or study.
+const WEIGHTS = {
+  day: 150,
+  singleClassDay: 90,
+  earlyDay: 90,
+  lateDay: 40,
+  lunchlessDay: 45,
+  lowSeats: 60,
+};
+const GAP_KNEE = 45;
+const GAP_LONG_RATE = 0.4;
+const EARLY_BEFORE = 7 * 60;
+const LATE_AFTER = 18 * 60 + 20;
+const LUNCH = [12 * 60, 14 * 60] as const;
+const LUNCH_MINUTES = 45;
+
+/** Cost of one gap: wasted in full for the first 45 minutes, then partly usable. */
+export function gapCost(gap: number): number {
+  if (gap <= PASSING_MINUTES) return 0;
+  return Math.min(gap, GAP_KNEE) + GAP_LONG_RATE * Math.max(0, gap - GAP_KNEE);
+}
+
+/** Days, gaps, first/last class times and the "Recomendado" hassle of one kind of week. */
 function weekStats(sections: Section[], isRegular: (m: Meeting) => boolean) {
   const byDay = new Map<DayOfWeek, [number, number][]>();
   for (const s of sections) {
@@ -114,19 +146,47 @@ function weekStats(sections: Section[], isRegular: (m: Meeting) => boolean) {
   }
 
   let gapMinutes = 0;
+  let gapHassle = 0;
+  let singleClassDays = 0;
+  let earlyDays = 0;
+  let lateDays = 0;
+  let lunchlessDays = 0;
   const starts: number[] = [];
   const ends: number[] = [];
   for (const intervals of byDay.values()) {
     intervals.sort((a, b) => a[0] - b[0]);
     starts.push(intervals[0][0]);
+    // Merge overlaps (the catalog sometimes lists a meeting twice) into blocks.
+    const free: [number, number][] = [[0, intervals[0][0]]];
+    let blocks = 1;
     let curEnd = intervals[0][1];
     for (const [s, e] of intervals.slice(1)) {
-      if (s - curEnd > PASSING_MINUTES) gapMinutes += s - curEnd;
+      if (s > curEnd) {
+        blocks++;
+        free.push([curEnd, s]);
+        if (s - curEnd > PASSING_MINUTES) gapMinutes += s - curEnd;
+        gapHassle += gapCost(s - curEnd);
+      }
       curEnd = Math.max(curEnd, e);
     }
     ends.push(curEnd);
+    free.push([curEnd, 24 * 60]);
+    if (blocks === 1) singleClassDays++;
+    if (intervals[0][0] < EARLY_BEFORE) earlyDays++;
+    if (curEnd > LATE_AFTER) lateDays++;
+    // Lunch is fine if some free stretch of 45+ minutes overlaps 12:00–14:00,
+    // counting before the first class and after the last.
+    if (!free.some(([a, b]) => b - a >= LUNCH_MINUTES && a < LUNCH[1] && b > LUNCH[0])) lunchlessDays++;
   }
-  return { days: byDay.size, dayList: [...byDay.keys()], gapMinutes, starts, ends };
+  const days = byDay.size;
+  const hassle =
+    WEIGHTS.day * days +
+    WEIGHTS.singleClassDay * singleClassDays +
+    gapHassle +
+    WEIGHTS.earlyDay * earlyDays +
+    WEIGHTS.lateDay * lateDays +
+    WEIGHTS.lunchlessDay * lunchlessDays;
+  return { days, dayList: [...byDay.keys()], gapMinutes, starts, ends, hassle, singleClassDays, earlyDays, lateDays, lunchlessDays };
 }
 
 /**
@@ -150,6 +210,7 @@ export function scheduleStats(sections: Section[]): ScheduleStats {
   const ends = weeks.flatMap((w) => w.ends);
 
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+  const worst = weeks.reduce((a, b) => (b.hassle > a.hassle ? b : a));
   return {
     days: Math.max(...weeks.map((w) => w.days)),
     weekDays: [...new Set(weeks.flatMap((w) => w.dayList))],
@@ -160,26 +221,33 @@ export function scheduleStats(sections: Section[]): ScheduleStats {
     avgEnd: avg(ends),
     minSeats: sections.length ? Math.min(...sections.map((s) => s.availableSeats)) : 0,
     totalSeats: sections.reduce((sum, s) => sum + s.availableSeats, 0),
+    hassle: Math.round(worst.hassle),
+    singleClassDays: worst.singleClassDays,
+    earlyDays: worst.earlyDays,
+    lateDays: worst.lateDays,
+    lunchlessDays: worst.lunchlessDays,
   };
 }
 
 /**
- * How inconvenient an option's week is, in rough minutes (lower is better):
- * each day on campus counts like an hour and a half of commuting, plus the
- * gaps, starting before 8:00 (twice, since 6:30 classes are the ones people
- * dread) or finishing after 18:00 on average, and the risk of a section
- * filling up. Behind the "Recomendado" order.
+ * "Recomendado" score: minutes of hassle in the option's worse week (days on
+ * campus, single-class days, gaps, 6:30 classes, late finishes, no time for
+ * lunch), plus a little for a section with 1–3 seats left. Lower is better.
  */
-export function balancedScore(s: ScheduleStats): number {
-  const seatRisk = s.minSeats <= 0 ? 300 : s.minSeats <= 3 ? 60 : 0;
-  return s.days * 90 + s.gapMinutes + 2 * Math.max(0, 480 - s.avgStart) + Math.max(0, s.avgEnd - 1080) + seatRisk;
+export function recommendedScore(s: ScheduleStats): number {
+  return s.hassle + (s.minSeats >= 1 && s.minSeats <= 3 ? WEIGHTS.lowSeats : 0);
 }
 
 /** Orders options by the chosen mode. Stable, so ties keep generation order. */
 export function sortSchedules<T extends Section>(schedules: T[][], mode: SortMode): T[][] {
   const keyed = schedules.map((schedule, i) => ({ schedule, i, s: scheduleStats(schedule) }));
   const cmp: Record<SortMode, (a: ScheduleStats, b: ScheduleStats) => number> = {
-    default: (a, b) => balancedScore(a) - balancedScore(b),
+    // A full section can't be enrolled as it stands, so those options go last.
+    default: (a, b) =>
+      Number(a.minSeats <= 0) - Number(b.minSeats <= 0) ||
+      recommendedScore(a) - recommendedScore(b) ||
+      a.gapMinutes - b.gapMinutes ||
+      b.minSeats - a.minSeats,
     fewestGaps: (a, b) => a.gapMinutes - b.gapMinutes || a.days - b.days,
     fewestDays: (a, b) => a.days - b.days || a.gapMinutes - b.gapMinutes,
     lateStart: (a, b) => b.earliestStart - a.earliestStart || b.avgStart - a.avgStart,
