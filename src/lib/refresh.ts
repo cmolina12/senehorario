@@ -15,6 +15,8 @@ export type PlanChange =
   | { kind: "full"; courseCode: string; sectionId: string; nrc: string }
   | { kind: "timeChanged"; courseCode: string; sectionId: string; nrc: string }
   | { kind: "unverified"; courseCode: string }
+  /** Kept although the catalog didn't return it (or none of its sections): it may be a catalog outage. */
+  | { kind: "notFound"; courseCode: string }
   | { kind: "nrcNotFound"; courseCode: string; nrc: string };
 
 // Weekly slots and one-off sessions together, so a plan saved before
@@ -42,8 +44,16 @@ export function reconcileSelection(
       changes.push({ kind: "unverified", courseCode: code });
       continue;
     }
+    // The catalog sometimes answers with nothing while it's having trouble,
+    // which looks just like a course that's no longer offered. Never drop a
+    // whole course on that: keep it and let the student decide.
+    const keepUnfound = () => {
+      nextSections[code] = saved;
+      if (meta[code]) nextMeta[code] = meta[code];
+      changes.push({ kind: "notFound", courseCode: code });
+    };
     if (live === "missing") {
-      changes.push({ kind: "courseRemoved", courseCode: code });
+      keepUnfound();
       continue;
     }
 
@@ -77,7 +87,9 @@ export function reconcileSelection(
       };
       changes.push(...courseChanges);
     } else {
-      changes.push({ kind: "courseRemoved", courseCode: code });
+      // Individual sections are only dropped when some of the saved ones
+      // came back, so the catalog clearly answered for this course.
+      keepUnfound();
     }
   }
 
@@ -97,6 +109,8 @@ export function describeChange(change: PlanChange): string {
       return `${change.courseCode}: la sección ${change.sectionId} (NRC ${change.nrc}) cambió de horario.`;
     case "unverified":
       return `No pudimos verificar ${change.courseCode} con la oferta actual.`;
+    case "notFound":
+      return `${change.courseCode} no aparece en la oferta en este momento. Lo dejamos en tu plan por si es una falla temporal. Si ya no se ofrece, quítalo en Mis cursos.`;
     case "nrcNotFound":
       return `${change.courseCode}: el NRC ${change.nrc} ya no está en la oferta.`;
   }

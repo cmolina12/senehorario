@@ -94,10 +94,14 @@ async function fetchFreshCourses(codes: string[]): Promise<FreshCourses> {
 /** Coming back to the tab re-checks the plan if the last check is older than this. */
 const RECHECK_AFTER_MS = 5 * 60 * 1000;
 
-const refreshNotice = (changes: PlanChange[]): PlanNotice | null =>
-  changes.length > 0
-    ? { title: "Actualizamos tu plan con la oferta actual", lines: changes.map(describeChange) }
-    : null;
+const refreshNotice = (changes: PlanChange[]): PlanNotice | null => {
+  if (changes.length === 0) return null;
+  const onlyUnchecked = changes.every((c) => c.kind === "unverified" || c.kind === "notFound");
+  return {
+    title: onlyUnchecked ? "No pudimos verificar todo tu plan con la oferta" : "Actualizamos tu plan con la oferta actual",
+    lines: changes.map(describeChange),
+  };
+};
 
 /** Saves a plan under "Plan anterior (fecha)" so opening a shared link never loses it. */
 function backUpPlan(snapshot: PlanSnapshot): string {
@@ -363,10 +367,10 @@ export function usePlanner() {
       }
 
       const result = reconcileSelection(sel.sections, sel.meta, fresh);
-      const reshaped = result.changes.some((c) => c.kind !== "full" && c.kind !== "unverified");
+      const reshaped = result.changes.some((c) => c.kind !== "full" && c.kind !== "unverified" && c.kind !== "notFound");
       applySelection({ sections: result.sections, meta: result.meta }, reshaped ? 0 : scheduleIndexRef.current);
       setNotice(refreshNotice(result.changes));
-      if (!result.changes.some((c) => c.kind === "unverified")) setVerifiedAt(new Date());
+      if (!result.changes.some((c) => c.kind === "unverified" || c.kind === "notFound")) setVerifiedAt(new Date());
     },
     [applySelection],
   );

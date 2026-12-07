@@ -17,6 +17,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   // ---- diciembre 2026 ----
   {
     date: "2026-12",
+    tag: "Corrección",
+    text: "Si la oferta de la Universidad falla y no devuelve alguno de tus cursos, ya no se borra de tu plan. Lo dejamos y te avisamos para que decidas.",
+  },
+  {
+    date: "2026-12",
     tag: "Nuevo",
     text: "Las notas de la oferta oficial aparecen en cada sección: cupos reservados por programa, cursos que debes inscribir al mismo tiempo, cambios de código. Las secciones cerradas, que se inscriben por sisinfo, tienen su propia etiqueta.",
   },
