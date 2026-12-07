@@ -1,6 +1,7 @@
-// Share links: /planning?t=202710&c=MATE1203-36109-80880&c=IIND4200-10210&p=10210&o=3
-// Only the term, each course's NRCs and the option number travel in the link;
-// everything else is fetched fresh from the catalog when it's opened.
+// Share links: /planning?t=202710&c=MATE1203-36109-80880&c=IIND4200-10210&p=10210&s=36109-10210&o=3
+// Only the term, each course's NRCs, the NRCs of the option on screen and its
+// number travel in the link; everything else is fetched fresh from the catalog
+// when it's opened.
 
 import type { CourseGroups } from "./groups";
 import type { Pins } from "./pins";
@@ -11,7 +12,12 @@ export interface SharedPlan {
   courses: Record<string, string[]>; // course code -> NRCs
   groups: CourseGroups; // "elige uno" groups, e.g. g=CBUH1003~CBUT1044
   pins: Pins; // pinned sections, e.g. p=10210
-  optionIndex: number; // 0-based
+  /**
+   * NRCs of the option on screen, e.g. s=36109-10210. The option number alone
+   * isn't enough: the visitor's own sort and filters can put it elsewhere.
+   */
+  optionNrcs: string[];
+  optionIndex: number; // 0-based, for older links without `s`
 }
 
 export function buildShareQuery(
@@ -20,6 +26,7 @@ export function buildShareQuery(
   optionIndex: number,
   groups: CourseGroups = [],
   pins: Pins = {},
+  optionNrcs: string[] = [],
 ): string {
   const params = new URLSearchParams({ t: term });
   for (const [code, list] of Object.entries(sections)) {
@@ -27,6 +34,7 @@ export function buildShareQuery(
   }
   for (const group of groups) params.append("g", group.join("~"));
   for (const nrc of Object.values(pins)) params.append("p", nrc);
+  if (optionNrcs.length > 0) params.set("s", optionNrcs.join("-"));
   params.set("o", String(optionIndex + 1));
   return params.toString();
 }
@@ -58,6 +66,16 @@ export function parseShareQuery(search: string): SharedPlan | null {
     if (code) pins[code] = nrc;
   }
 
+  const listed = new Set(Object.values(courses).flat());
+  const optionNrcs = (params.get("s") ?? "").split("-").filter((n) => listed.has(n));
+
   const option = Number.parseInt(params.get("o") ?? "1", 10);
-  return { term, courses, groups, pins, optionIndex: Number.isFinite(option) && option > 0 ? option - 1 : 0 };
+  return {
+    term,
+    courses,
+    groups,
+    pins,
+    optionNrcs,
+    optionIndex: Number.isFinite(option) && option > 0 ? option - 1 : 0,
+  };
 }

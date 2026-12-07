@@ -300,7 +300,14 @@ export function Planner() {
             onDismissNotice={planner.dismissNotice}
             shareQuery={
               courseCount > 0 && planner.selectionTerm
-                ? buildShareQuery(selection.sections, planner.selectionTerm, scheduleIndex, planner.groups, planner.pins)
+                ? buildShareQuery(
+                    selection.sections,
+                    planner.selectionTerm,
+                    scheduleIndex,
+                    planner.groups,
+                    planner.pins,
+                    planner.currentSchedule?.map((s) => s.nrc),
+                  )
                 : null
             }
             preferences={preferences}

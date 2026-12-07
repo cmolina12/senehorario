@@ -28,8 +28,24 @@ describe("share links", () => {
       courses: { MATE1203: ["36109", "80880"], IIND4200: ["10210"] },
       groups: [],
       pins: {},
+      optionNrcs: [],
       optionIndex: 2,
     });
+  });
+
+  it("carries the NRCs of the option on screen", () => {
+    const query = buildShareQuery(
+      { MATE1203: [section("36109"), section("80880")], IIND4200: [section("10210")] },
+      "202710",
+      2,
+      [],
+      {},
+      ["80880", "10210"],
+    );
+    expect(query).toBe("t=202710&c=MATE1203-36109-80880&c=IIND4200-10210&s=80880-10210&o=3");
+    expect(parseShareQuery(`?${query}`)?.optionNrcs).toEqual(["80880", "10210"]);
+    // NRCs that aren't in the shared selection are dropped.
+    expect(parseShareQuery("?t=202710&c=MATE1203-36109&s=36109-99999")?.optionNrcs).toEqual(["36109"]);
   });
 
   it("ignores links that aren't share links or are malformed", () => {
