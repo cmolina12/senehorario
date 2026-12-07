@@ -19,6 +19,11 @@ export interface PlanSnapshot {
   selectedSectionsByCourse: SelectedSections;
   selectedCoursesMeta: SelectedMeta;
   selectedScheduleIndex: number;
+  /**
+   * Section keys (term-NRC) of the option on screen, to find it again when
+   * the options come out in another order (newer plans only).
+   */
+  selectedOption?: string[];
   /** "Elige uno" groups of course codes (newer plans only). */
   courseGroups?: string[][];
   /** Pinned section per course: course code -> NRC (newer plans only). */
@@ -76,6 +81,8 @@ export function toSnapshot(data: unknown): PlanSnapshot | null {
     selectedSectionsByCourse: d.selectedSectionsByCourse,
     selectedCoursesMeta: d.selectedCoursesMeta,
     selectedScheduleIndex: typeof d.selectedScheduleIndex === "number" ? d.selectedScheduleIndex : 0,
+    selectedOption:
+      Array.isArray(d.selectedOption) && d.selectedOption.every((k) => typeof k === "string") ? d.selectedOption : undefined,
     courseGroups: toGroups(d.courseGroups),
     pinnedSections: toPins(d.pinnedSections),
     savedAt: d.savedAt,

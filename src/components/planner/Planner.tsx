@@ -18,6 +18,7 @@ import {
 } from "@/lib/storage";
 import { buildShareQuery } from "@/lib/share";
 import { coursesInTerm, sortTerms, termsOfCourses } from "@/lib/terms";
+import { sectionKey } from "@/lib/types";
 import { CalendarView } from "./CalendarView";
 import { CbuTab } from "./CbuTab";
 import { CoursesTab } from "./CoursesTab";
@@ -121,10 +122,11 @@ export function Planner() {
       selectedSectionsByCourse: selection.sections,
       selectedCoursesMeta: selection.meta,
       selectedScheduleIndex: scheduleIndex,
+      selectedOption: schedules[scheduleIndex]?.map(sectionKey),
       courseGroups: selection.groups ?? [],
       pinnedSections: selection.pins ?? {},
     }),
-    [selection, scheduleIndex],
+    [selection, schedules, scheduleIndex],
   );
 
   const loadPlan = (name: string, snapshot: PlanSnapshot) => {
