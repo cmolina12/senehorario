@@ -2,6 +2,7 @@
 // Port of the Spring Boot CourseService: fetches raw sections and groups them
 // into Course -> Section -> Meeting.
 
+import { nameParts } from "./professors";
 import { firstOccurrence } from "./ics";
 import type { Course, DayOfWeek, Meeting, Section } from "./types";
 
@@ -321,7 +322,7 @@ function parseDays(s: ApiSchedule): DayOfWeek[] {
 /** The catalog lists names as "SURNAMES GIVEN-NAMES"; flip them to "GIVEN-NAMES SURNAMES". */
 export function reorderProfessorName(name: string): string {
   if (!name.trim()) return name;
-  const p = name.trim().split(/\s+/);
+  const p = nameParts(name);
   switch (p.length) {
     case 2:
       return `${p[1]} ${p[0]}`;
@@ -329,6 +330,9 @@ export function reorderProfessorName(name: string): string {
       return `${p[2]} ${p[0]} ${p[1]}`;
     case 4:
       return `${p[2]} ${p[3]} ${p[0]} ${p[1]}`;
+    case 5:
+      // Usually two surnames and three given names.
+      return `${p[2]} ${p[3]} ${p[4]} ${p[0]} ${p[1]}`;
     default:
       return name;
   }

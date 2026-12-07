@@ -120,15 +120,9 @@ export function termLabel(section: Pick<Section, "term">): string {
   return section.term;
 }
 
+/** Our resolver, which redirects to the professor's Los Estudiantes page. */
 export function professorUrl(name: string): string {
-  const slug = name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-");
-  return `https://losestudiantes.com/uniandes/professors/${slug}`;
+  return `/api/profesor?n=${encodeURIComponent(name.trim())}`;
 }
 
 // Spanish connectors stay lowercase unless they start the text.

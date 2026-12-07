@@ -74,7 +74,7 @@ export function ProfessorLinks({ professors, size = "sm" }: { professors: string
             target="_blank"
             rel="noopener noreferrer"
             className="underline decoration-border-strong underline-offset-2 transition hover:text-fg hover:decoration-fg-muted"
-            title="Ver en Los Estudiantes (puede no estar disponible)"
+            title="Ver en Los Estudiantes"
           >
             {titleCase(prof)}
           </a>

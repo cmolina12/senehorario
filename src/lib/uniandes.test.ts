@@ -261,6 +261,9 @@ describe("helpers", () => {
     expect(reorderProfessorName("PEREZ GOMEZ JUAN")).toBe("JUAN PEREZ GOMEZ");
     expect(reorderProfessorName("PEREZ GOMEZ JUAN CARLOS")).toBe("JUAN CARLOS PEREZ GOMEZ");
     expect(reorderProfessorName("UNO")).toBe("UNO");
+    expect(reorderProfessorName("AGUILAR FORERO NICOLAS JUAN CAMILO")).toBe("NICOLAS JUAN CAMILO AGUILAR FORERO");
+    expect(reorderProfessorName("BAENA DEL VALLE JAVIER ALONSO")).toBe("JAVIER ALONSO BAENA DEL VALLE");
+    expect(reorderProfessorName("GOMEZ PEREZ MARIA DE LOS ANGELES")).toBe("MARIA DE LOS ANGELES GOMEZ PEREZ");
   });
 
   it("builds the catalog's wildcard query", () => {
