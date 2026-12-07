@@ -24,7 +24,7 @@ export function OptionInsights({ highlights, optionIndex, summary }: Props) {
     >
       {wins.length > 0 && (
         <div className="shrink-0 sm:border-r sm:border-border sm:pr-4">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent-hover">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent dark:bg-accent/15 dark:text-accent-hover">
             <i className="bi bi-star-fill text-[0.7rem]" aria-hidden="true"></i>
             {wins.join(" · ")}
           </span>
