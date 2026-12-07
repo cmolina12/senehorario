@@ -18,7 +18,7 @@ export function OptionInsights({ highlights, optionIndex, summary }: Props) {
   const wins = highlights.find((h) => h.index === optionIndex)?.labels ?? [];
   return (
     <div
-      className="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface px-4 py-3.5 text-sm shadow-card sm:flex-row sm:items-center sm:gap-4 sm:px-5"
+      className="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface px-4 py-3.5 text-sm shadow-card sm:flex-row sm:items-center sm:justify-center sm:gap-4 sm:px-5"
       role="note"
       aria-label={`Resumen de la opción ${optionIndex + 1}`}
     >
