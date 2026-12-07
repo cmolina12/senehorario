@@ -55,15 +55,24 @@ describe("reconcileSelection", () => {
     expect(result.changes).toEqual([]);
   });
 
-  it("reports a single course-level change when none of its sections remain", () => {
+  // The catalog answered with nothing for these, which also happens during
+  // its outages: keep them instead of wiping part of the plan.
+  it("keeps a course the catalog didn't return, or returned without any of its sections", () => {
     const saved = { A: [section("11", "MONDAY", "08:00:00")], B: [section("21", "MONDAY", "10:00:00")] };
     const result = reconcileSelection(saved, meta, { A: course("A", []), B: "missing" });
-    expect(result.sections).toEqual({});
-    expect(result.meta).toEqual({});
+    expect(result.sections).toEqual(saved);
+    expect(result.meta).toEqual(meta);
     expect(result.changes).toEqual([
-      { kind: "courseRemoved", courseCode: "A" },
-      { kind: "courseRemoved", courseCode: "B" },
+      { kind: "notFound", courseCode: "A" },
+      { kind: "notFound", courseCode: "B" },
     ]);
+  });
+
+  it("still drops single sections when the course's other sections came back", () => {
+    const saved = { A: [section("11", "MONDAY", "08:00:00"), section("12", "TUESDAY", "08:00:00")] };
+    const result = reconcileSelection(saved, meta, { A: course("A", [section("11", "MONDAY", "08:00:00")]) });
+    expect(result.sections.A.map((s) => s.nrc)).toEqual(["11"]);
+    expect(result.changes).toEqual([{ kind: "removed", courseCode: "A", sectionId: "2", nrc: "12" }]);
   });
 
   it("keeps courses it couldn't check", () => {
