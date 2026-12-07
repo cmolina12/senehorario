@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/api";
 import { scheduleToEvents } from "@/lib/calendar-events";
+import { mainCodeOf, sectionsMismatch } from "@/lib/companions";
 import { buildSlots, normalizeGroups, type CourseGroups } from "@/lib/groups";
 import { normalizePins, slotSections, togglePin as togglePinIn, type Pins } from "@/lib/pins";
 import { describeChange, reconcileSelection, type FreshCourses, type PlanChange } from "@/lib/refresh";
@@ -116,12 +117,25 @@ function backUpPlan(snapshot: PlanSnapshot): string {
 const NO_SCHEDULES_ERROR =
   "Todas las combinaciones de las secciones seleccionadas tienen choques. Agrega más secciones o quita alguna que esté causando conflicto.";
 
+/** Title, credits and every section id of a course (narrowed to the plan's term). */
+const metaOf = (course: Course) => ({
+  title: course.title,
+  credits: course.credits,
+  sectionIds: course.sections.map((s) => s.sectionId),
+});
+
 const joinOr = (items: string[]) =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} o ${items.at(-1)}`;
 
 /** Names the courses behind "no schedules" when they can be pinned down. */
 function noSchedulesMessage(reason: NoScheduleReason, labels: string[]): string {
   if (reason.kind === "pairs") {
+    // A course and its companion: the chosen companion sections belong to other main sections.
+    const linked = reason.pairs.find(([a, b]) => mainCodeOf(labels[b]) === labels[a] || mainCodeOf(labels[a]) === labels[b]);
+    if (linked) {
+      const [main, companion] = mainCodeOf(labels[linked[1]]) ? [labels[linked[0]], labels[linked[1]]] : [labels[linked[1]], labels[linked[0]]];
+      return `Las secciones de ${companion} que elegiste no corresponden a las de ${main} o chocan con ellas. Cada sección de ${main} (A, B…) va con las de ${companion} que empiezan por su letra (A1, A2…). Agrega las que correspondan.`;
+    }
     const shown = reason.pairs.slice(0, 3).map(([a, b]) => `${labels[a]} y ${labels[b]}`);
     const more = reason.pairs.length > 3 ? " (y otros)" : "";
     return reason.pairs.length === 1
@@ -211,7 +225,9 @@ export function usePlanner() {
         ),
       );
       const blockedCodes = slots.filter((_, i) => candidates[i].length === 0).map((slot) => slot.join(" / "));
-      const raw = blockedCodes.length > 0 ? [] : generateAllSchedules(candidates);
+      // A companion section only goes with its own main section (ECON2107 A with ECON2107C A1–A3).
+      const incompatible = (a: ScheduledSection, b: ScheduledSection) => sectionsMismatch(a, b, sel.meta);
+      const raw = blockedCodes.length > 0 ? [] : generateAllSchedules(candidates, MAX_SCHEDULES, incompatible);
       const sorted = sortSchedules(mergeHalfSemesterPairs(raw), prefs.sort);
       const validIndex = (i: number) => (i >= 0 && i < sorted.length ? i : 0);
       let index = 0;
@@ -229,7 +245,7 @@ export function usePlanner() {
         error = `Ninguna sección de ${blockedCodes.join(", ")} cumple tus preferencias. Ajusta los horarios, días libres o bloques en Preferencias.`;
       } else if (codes.length > 0 && raw.length === 0) {
         const message = noSchedulesMessage(
-          explainNoSchedules(candidates),
+          explainNoSchedules(candidates, incompatible),
           slots.map((slot) => slot.join(" / ")),
         );
         error = activeFilterCount(prefs) > 0 ? `${message} También puedes relajar tus preferencias.` : message;
@@ -253,7 +269,7 @@ export function usePlanner() {
       const key = sectionKey(section);
       const isSelected = current.some((s) => sectionKey(s) === key);
       const sections = { ...selection.sections };
-      const meta = { ...selection.meta, [course.code]: { title: course.title, credits: course.credits } };
+      const meta = { ...selection.meta, [course.code]: metaOf(course) };
 
       if (isSelected) {
         const remaining = current.filter((s) => sectionKey(s) !== key);
@@ -286,7 +302,7 @@ export function usePlanner() {
           ...selection.sections,
           [course.code]: [...current, ...toAdd.filter((s) => !currentKeys.has(sectionKey(s)))],
         },
-        meta: { ...selection.meta, [course.code]: { title: course.title, credits: course.credits } },
+        meta: { ...selection.meta, [course.code]: metaOf(course) },
       });
     },
     [selection, applySelection],
@@ -440,7 +456,7 @@ export function usePlanner() {
         }
         if (found.length > 0) {
           sections[code] = found;
-          meta[code] = { title: live.title, credits: live.credits };
+          meta[code] = metaOf({ ...live, sections: live.sections.filter((s) => s.term === shared.term) });
         }
       }
 

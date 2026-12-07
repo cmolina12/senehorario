@@ -70,7 +70,11 @@ export function reconcileSelection(
       nextSections[code] = kept;
       // The term's own title; a course can be renamed between terms.
       const [inTerm] = coursesInTerm([live], kept[0].term);
-      nextMeta[code] = { title: inTerm?.title ?? live.title, credits: live.credits };
+      nextMeta[code] = {
+        title: inTerm?.title ?? live.title,
+        credits: live.credits,
+        sectionIds: inTerm?.sections.map((s) => s.sectionId),
+      };
       changes.push(...courseChanges);
     } else {
       changes.push({ kind: "courseRemoved", courseCode: code });

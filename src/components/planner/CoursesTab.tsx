@@ -4,10 +4,11 @@ import { useState } from "react";
 import { Chip, EmptyState, IconButton } from "@/components/ui";
 import { courseColor } from "@/lib/calendar-events";
 import { cn, plural } from "@/lib/format";
+import { companionKind } from "@/lib/companions";
 import { buildSlots, type CourseGroups } from "@/lib/groups";
 import type { Pins } from "@/lib/pins";
 import { formatTerm } from "@/lib/terms";
-import { sectionKey, type Section } from "@/lib/types";
+import { sectionKey, type Course, type Section } from "@/lib/types";
 import { CourseCard } from "./CourseCard";
 import { MeetingChips, ProfessorLinks } from "./SectionRow";
 import type { Selection } from "./usePlanner";
@@ -24,6 +25,9 @@ interface Props {
   onGroupsChange: (groups: CourseGroups) => void;
   pins: Pins;
   onTogglePin: (courseCode: string, nrc: string) => void;
+  /** Family courses each selected course is missing (its companions, or its main course). */
+  companions: Record<string, Course[]>;
+  onAddCourse: (course: Course) => void;
 }
 
 export function CoursesTab({
@@ -38,6 +42,8 @@ export function CoursesTab({
   onGroupsChange,
   pins,
   onTogglePin,
+  companions,
+  onAddCourse,
 }: Props) {
   const [openCode, setOpenCode] = useState<string | null>(null);
   // Picking courses for a new "elige uno" group; null when not grouping.
@@ -84,6 +90,12 @@ export function CoursesTab({
         meta={`${sections.length} ${plural(sections.length, "sección", "secciones")}`}
         color={courseColor(codes, code)}
         pinnedSection={pinned?.sectionId}
+        note={
+          !picking &&
+          companions[code]?.map((other) => (
+            <CompanionNote key={other.code} code={code} other={other} onAdd={() => onAddCourse(other)} />
+          ))
+        }
         expanded={open}
         onToggleExpanded={pickable ? () => togglePick(code) : toggle}
         menu={
@@ -175,14 +187,6 @@ export function CoursesTab({
         </p>
       </div>
 
-      <div className="flex gap-2.5 rounded-xl bg-accent-soft px-3 py-2.5 text-xs leading-relaxed text-fg-secondary">
-        <i className="bi bi-info-circle mt-px text-sm text-accent-hover" aria-hidden="true"></i>
-        <span>
-          Recuerda verificar si tus cursos requieren un laboratorio o curso complementario e
-          inscribirlo también en Banner.
-        </span>
-      </div>
-
       {picking ? (
         <div className="space-y-2 rounded-xl border border-accent bg-surface px-3 py-2.5">
           <p className="text-sm font-semibold">Crear grupo «elige uno»</p>
@@ -266,6 +270,28 @@ export function CoursesTab({
           <i className="bi bi-plus-lg" aria-hidden="true"></i> Agregar curso
         </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * "Tiene complementaria: ECON2107C" under a main course, or "Es la
+ * complementaria de ECON2107" under a companion, with a button to add it.
+ */
+function CompanionNote({ code, other, onAdd }: { code: string; other: Course; onAdd: () => void }) {
+  const ofOther = companionKind(other.code);
+  const text = ofOther
+    ? `Tiene ${ofOther.name}: ${other.code}, que se inscribe aparte en Banner.`
+    : `Es ${companionKind(code)?.the ?? "complementaria"} de ${other.code}, que se inscribe aparte en Banner.`;
+  return (
+    <div className="mt-1 flex items-start gap-2 rounded-lg bg-warning/10 px-2.5 py-2 text-xs text-fg-secondary first:mt-0">
+      <i className="bi bi-link-45deg mt-px text-sm text-warning" aria-hidden="true"></i>
+      <p className="min-w-0 flex-1">
+        {text}{" "}
+        <button type="button" onClick={onAdd} className="font-semibold text-fg underline underline-offset-2 hover:text-accent-hover">
+          Agregar {other.code}
+        </button>
+      </p>
     </div>
   );
 }

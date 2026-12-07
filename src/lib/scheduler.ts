@@ -64,6 +64,8 @@ export function sectionsConflict(a: Section, b: Section): boolean {
 export function generateAllSchedules<T extends Section>(
   candidates: T[][],
   limit = MAX_SCHEDULES,
+  /** Pairs that can't go together for another reason (a companion of another main section). */
+  incompatible: (a: T, b: T) => boolean = () => false,
 ): T[][] {
   const results: T[][] = [];
   const current: T[] = [];
@@ -75,7 +77,7 @@ export function generateAllSchedules<T extends Section>(
       return;
     }
     for (const sec of candidates[idx]) {
-      if (current.some((chosen) => sectionsConflict(chosen, sec))) continue;
+      if (current.some((chosen) => sectionsConflict(chosen, sec) || incompatible(chosen, sec))) continue;
       current.push(sec);
       backtrack(idx + 1);
       current.pop();
@@ -151,18 +153,22 @@ export type NoScheduleReason =
  * Why `candidates` produce no schedule, to point the student at the
  * culprit instead of "everything clashes".
  */
-export function explainNoSchedules<T extends Section>(candidates: T[][]): NoScheduleReason {
+export function explainNoSchedules<T extends Section>(
+  candidates: T[][],
+  incompatible: (a: T, b: T) => boolean = () => false,
+): NoScheduleReason {
+  const clash = (a: T, b: T) => sectionsConflict(a, b) || incompatible(a, b);
   const pairs: [number, number][] = [];
   for (let i = 0; i < candidates.length; i++) {
     for (let j = i + 1; j < candidates.length; j++) {
-      if (candidates[i].every((a) => candidates[j].every((b) => sectionsConflict(a, b)))) pairs.push([i, j]);
+      if (candidates[i].every((a) => candidates[j].every((b) => clash(a, b)))) pairs.push([i, j]);
     }
   }
   if (pairs.length > 0) return { kind: "pairs", pairs };
 
   const slots = candidates
     .map((_, i) => i)
-    .filter((i) => generateAllSchedules(candidates.filter((_, j) => j !== i), 1).length > 0);
+    .filter((i) => generateAllSchedules(candidates.filter((_, j) => j !== i), 1, incompatible).length > 0);
   return slots.length > 0 ? { kind: "removable", slots } : { kind: "unknown" };
 }
 

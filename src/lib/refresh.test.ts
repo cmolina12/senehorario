@@ -24,7 +24,7 @@ describe("reconcileSelection", () => {
     const live = section("11", "MONDAY", "08:00:00", 3);
     const result = reconcileSelection(saved, meta, { A: course("A", [live]) });
     expect(result.sections.A[0].availableSeats).toBe(3);
-    expect(result.meta.A).toEqual({ title: "A nuevo", credits: 4 });
+    expect(result.meta.A).toEqual({ title: "A nuevo", credits: 4, sectionIds: [live.sectionId] });
     expect(result.changes).toEqual([]);
   });
 

@@ -14,11 +14,25 @@ export interface SearchResult {
   truncated: boolean;
 }
 
-export async function searchCourses(query: string, professor = ""): Promise<SearchResult> {
+// Identical searches in flight at the same time (a plan's refresh and its
+// companion check) share one request; nothing is kept after it settles.
+const inFlight = new Map<string, Promise<SearchResult>>();
+
+export function searchCourses(query: string, professor = ""): Promise<SearchResult> {
   const params = new URLSearchParams({ q: query });
   if (professor.trim()) params.set("professor", professor.trim());
-  const res = await get(`/api/courses?${params}`);
-  return { courses: (await res.json()) as Course[], truncated: res.headers.get("X-Results-Truncated") === "1" };
+  const url = `/api/courses?${params}`;
+  let request = inFlight.get(url);
+  if (!request) {
+    request = get(url)
+      .then(async (res) => ({
+        courses: (await res.json()) as Course[],
+        truncated: res.headers.get("X-Results-Truncated") === "1",
+      }))
+      .finally(() => inFlight.delete(url));
+    inFlight.set(url, request);
+  }
+  return request;
 }
 
 export async function getCBUs(): Promise<Course[]> {

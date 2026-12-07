@@ -17,6 +17,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   // ---- diciembre 2026 ----
   {
     date: "2026-12",
+    tag: "Nuevo",
+    text: "Te avisamos cuando un curso tiene complementaria, laboratorio o trabajo asistido, y puedes agregarlo desde Mis cursos. Cada sección se combina solo con sus complementarias (la A con la A1, A2…).",
+  },
+  {
+    date: "2026-12",
     tag: "Mejora",
     text: "Los órdenes como “Menos huecos” y “Menos días” miden tu semana real: una clase de ciclo 8A y otra de 8B ya no cuentan como hueco, y las rotaciones de pocas semanas no cuentan como días fijos.",
   },

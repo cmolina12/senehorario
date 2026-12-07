@@ -18,6 +18,8 @@ interface Props {
   expanded: boolean;
   onToggleExpanded: () => void;
   menu?: MenuItem[];
+  /** Always visible under the header, e.g. a missing companion course. */
+  note?: React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -33,6 +35,7 @@ export function CourseCard({
   expanded,
   onToggleExpanded,
   menu,
+  note,
   children,
 }: Props) {
   // Keep the sections mounted while they collapse, then drop them.
@@ -96,6 +99,7 @@ export function CourseCard({
             </div>
           )}
         </div>
+        {note && <div className="px-3.5 pb-3">{note}</div>}
         {showBody && (
           <div className="collapsible" data-closing={closing || undefined}>
             <div>

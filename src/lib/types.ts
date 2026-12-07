@@ -55,6 +55,8 @@ export interface ScheduledSection extends Section {
 export interface CourseMeta {
   title: string;
   credits: number;
+  /** Every section of the course in the plan's term, not only the chosen ones (newer plans only). */
+  sectionIds?: string[];
 }
 
 /** NRCs repeat across terms, so a section is identified by term + NRC. */
