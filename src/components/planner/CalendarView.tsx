@@ -6,7 +6,7 @@ import { EmptyState, IconButton, Spinner } from "@/components/ui";
 import { courseColor, type VisibleRange } from "@/lib/calendar-events";
 import { clockTime, cn, plural, sessionLabel, sessionsSummary, titleCase } from "@/lib/format";
 import { usePresence } from "@/lib/use-presence";
-import type { Highlight, SummaryFact } from "@/lib/highlights";
+import type { Highlight, OptionSummary } from "@/lib/highlights";
 import type { Preferences } from "@/lib/preferences";
 
 import { MAX_SCHEDULES } from "@/lib/scheduler";
@@ -48,8 +48,8 @@ interface Props {
   preferences: Preferences;
   onPreferencesChange: (next: Preferences) => void;
   highlights: Highlight[];
-  /** Short facts about the option on screen. */
-  summary: SummaryFact[];
+  /** What the option on screen is like. */
+  summary: OptionSummary | null;
 }
 
 export function CalendarView({
