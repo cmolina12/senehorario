@@ -18,7 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12",
     tag: "Corrección",
-    text: "Los enlaces a los profesores en Los Estudiantes encuentran su perfil aunque allá aparezcan con un nombre más corto. Si no lo encontramos, te llevamos a una búsqueda en vez de una página vacía.",
+    text: "Los enlaces a los profesores en Los Estudiantes encuentran su perfil aunque allá aparezcan con un nombre más corto. Si no lo encontramos, te llevamos a una búsqueda en vez de una página vacía. Los nombres con «de» o «del», o con tres nombres, ya se muestran en el orden correcto.",
   },
   {
     date: "2026-12",
