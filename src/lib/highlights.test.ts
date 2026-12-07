@@ -38,24 +38,29 @@ describe("optionHighlights", () => {
 });
 
 describe("optionSummary", () => {
-  const texts = (sections: ScheduledSection[]) => optionSummary(sections, scheduleStats(sections)).map((f) => f.text);
-
-  it("describes the week and the tightest section", () => {
-    expect(texts(oneDay)).toEqual([
-      "1 día",
-      "5 h de huecos",
-      "10:00 a 18:00",
-    ]);
+  it("gives days, gaps and hours as stats", () => {
+    expect(optionSummary(oneDay, scheduleStats(oneDay))).toEqual({
+      stats: [
+        { value: "1 día", label: "a la semana" },
+        { value: "5 h", label: "de huecos" },
+        { value: "10:00–18:00", label: "de clase" },
+      ],
+      notes: [],
+    });
   });
 
-  it("names free weekdays and flags 6:30 classes and nearly full sections", () => {
+  it("names free weekdays and notes 6:30 classes, nearly full sections and single-class days", () => {
     const week = [
       section("4", [["MONDAY", "06:30", "07:50"], ["WEDNESDAY", "08:00", "09:20"]]),
       section("5", [["TUESDAY", "10:00", "11:20"]], 2),
     ];
-    const facts = optionSummary(week, scheduleStats(week));
-    expect(facts[0].text).toBe("3 días (jue y vie libres)");
-    expect(facts).toContainEqual({ icon: "bi-alarm", text: "6:30 en 1 día", warn: true });
-    expect(facts.at(-1)).toEqual({ icon: "bi-people", text: "C5 5: 2 cupos", warn: true });
+    const { stats, notes } = optionSummary(week, scheduleStats(week));
+    expect(stats[0]).toEqual({ value: "3 días", label: "jue y vie libres" });
+    expect(stats[1]).toEqual({ value: "Sin huecos", label: "entre clases" });
+    expect(notes).toEqual([
+      { icon: "bi-alarm", text: "6:30 un día", warn: true },
+      { icon: "bi-people", text: "C5 5: 2 cupos", warn: true },
+      { icon: "bi-1-circle", text: "3 días con una sola clase" },
+    ]);
   });
 });

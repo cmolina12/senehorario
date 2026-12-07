@@ -61,7 +61,12 @@ function duration(minutes: number): string {
 const listJoin = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")} y ${items.at(-1)}` : (items[0] ?? "");
 
-export interface SummaryFact {
+export interface SummaryStat {
+  value: string;
+  label: string;
+}
+
+export interface SummaryNote {
   text: string;
   /** Bootstrap icon class. */
   icon: string;
@@ -69,21 +74,39 @@ export interface SummaryFact {
   warn?: boolean;
 }
 
+export interface OptionSummary {
+  /** Days, gaps and hours, the numbers that define the week. */
+  stats: SummaryStat[];
+  /** Notes worth a glance, warnings first. */
+  notes: SummaryNote[];
+}
+
 const shortDay = (d: DayOfWeek) => dayName(d).slice(0, 3).toLowerCase();
 
-/** Short facts about an option's week, for one line under the option number. */
-export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): SummaryFact[] {
-  const facts: SummaryFact[] = [];
+/** What an option's week is like: three key numbers and a few notes. */
+export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): OptionSummary {
+  const stats: SummaryStat[] = [];
+  const notes: SummaryNote[] = [];
   const days = (n: number) => `${n} ${plural(n, "día", "días")}`;
   if (s.days > 0) {
     const free = WEEK_DAYS.slice(0, 5).filter((d) => !s.weekDays.includes(d));
-    const freeText = free.length > 0 && free.length <= 2 ? ` (${listJoin(free.map(shortDay))} ${plural(free.length, "libre", "libres")})` : "";
-    facts.push({ icon: "bi-calendar3", text: `${days(s.days)}${freeText}` });
-    facts.push({ icon: "bi-hourglass-split", text: s.gapMinutes > 0 ? `${duration(s.gapMinutes)} de huecos` : "Sin huecos" });
-    facts.push({ icon: "bi-clock", text: `${clock(s.earliestStart)} a ${clock(s.latestEnd)}` });
-    if (s.earlyDays > 0) facts.push({ icon: "bi-alarm", text: `6:30 en ${days(s.earlyDays)}`, warn: true });
-    if (s.lunchlessDays > 0) facts.push({ icon: "bi-cup-hot", text: `Sin almuerzo ${days(s.lunchlessDays)}`, warn: true });
-    if (s.singleClassDays > 0) facts.push({ icon: "bi-1-circle", text: `${days(s.singleClassDays)} con una sola clase` });
+    stats.push({
+      value: days(s.days),
+      label:
+        free.length > 0 && free.length <= 2
+          ? `${listJoin(free.map(shortDay))} ${plural(free.length, "libre", "libres")}`
+          : "a la semana",
+    });
+    stats.push(
+      s.gapMinutes > 0
+        ? { value: duration(s.gapMinutes), label: "de huecos" }
+        : { value: "Sin huecos", label: "entre clases" },
+    );
+    stats.push({ value: `${clock(s.earliestStart)}–${clock(s.latestEnd)}`, label: "de clase" });
+    if (s.earlyDays > 0) notes.push({ icon: "bi-alarm", text: `6:30 ${s.earlyDays === 1 ? "un día" : `${s.earlyDays} días`}`, warn: true });
+    if (s.lunchlessDays > 0) {
+      notes.push({ icon: "bi-cup-hot", text: `Sin almuerzo ${s.lunchlessDays === 1 ? "un día" : `${s.lunchlessDays} días`}`, warn: true });
+    }
   }
   // Seats only come up when one is about to run out.
   const tightest = schedule.reduce<ScheduledSection | null>(
@@ -93,7 +116,8 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): S
   if (tightest && tightest.availableSeats <= 3) {
     const n = tightest.availableSeats;
     const name = `${tightest.courseCode} ${tightest.sectionId}`;
-    facts.push({ icon: "bi-people", text: n <= 0 ? `${name} sin cupos` : `${name}: ${n} ${plural(n, "cupo", "cupos")}`, warn: true });
+    notes.push({ icon: "bi-people", text: n <= 0 ? `${name} sin cupos` : `${name}: ${n} ${plural(n, "cupo", "cupos")}`, warn: true });
   }
-  return facts;
+  if (s.singleClassDays > 0) notes.push({ icon: "bi-1-circle", text: `${days(s.singleClassDays)} con una sola clase` });
+  return { stats, notes };
 }

@@ -63,7 +63,7 @@ export function Planner() {
   const optionStats = useMemo(() => schedules.map(scheduleStats), [schedules]);
   const highlights = useMemo(() => optionHighlights(optionStats), [optionStats]);
   const summary = useMemo(
-    () => (schedules[scheduleIndex] && optionStats[scheduleIndex] ? optionSummary(schedules[scheduleIndex], optionStats[scheduleIndex]) : []),
+    () => (schedules[scheduleIndex] && optionStats[scheduleIndex] ? optionSummary(schedules[scheduleIndex], optionStats[scheduleIndex]) : null),
     [schedules, scheduleIndex, optionStats],
   );
   const knownTerms = useMemo(
