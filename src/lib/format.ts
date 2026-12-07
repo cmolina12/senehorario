@@ -166,6 +166,9 @@ export function cbuAttrLabel(attr: string): string {
 
 export type SeatLevel = "available" | "low" | "full";
 
+/** Sections the catalog marks as closed: they're registered through sisinfo, not Banner. */
+export const isClosedSection = (section: Pick<Section, "notes">) => /\bsecci[oó]n cerrada\b/i.test(section.notes ?? "");
+
 /** "full" only when no seats are left; any free seat at or under half is "low". */
 export function seatLevel(section: Pick<Section, "availableSeats" | "totalSeats">): SeatLevel {
   if (section.availableSeats <= 0 || section.totalSeats <= 0) return "full";

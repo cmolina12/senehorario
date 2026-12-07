@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTitle, mapToDomain, reorderProfessorName, toNameInput, type ApiCourse } from "./uniandes";
+import { cleanNotes, cleanTitle, mapToDomain, reorderProfessorName, toNameInput, type ApiCourse } from "./uniandes";
 
 const raw = (overrides: Partial<ApiCourse> = {}): ApiCourse => ({
   nrc: "75548",
@@ -244,6 +244,16 @@ describe("helpers", () => {
     expect(cleanTitle("TALLER DE ANÁ\x81LISIS DEL TERRITORIO")).toBe("TALLER DE ANÁLISIS DEL TERRITORIO");
     expect(cleanTitle("CUIDADO CRITICO IV\u00a0\u00a0")).toBe("CUIDADO CRITICO IV");
     expect(cleanTitle("CREACIÓN  Y GESTIÓN ")).toBe("CREACIÓN Y GESTIÓN");
+  });
+
+  it("keeps the catalog's note for a section, joining its line wraps", () => {
+    const [course] = mapToDomain([
+      raw({ comments: "El curso tiene cupos reservados para Economía, Gobierno y|Administración." }),
+      raw({ nrc: "75549", section: "2", comments: null }),
+    ]);
+    expect(course.sections[0].notes).toBe("El curso tiene cupos reservados para Economía, Gobierno y Administración.");
+    expect(course.sections[1]).not.toHaveProperty("notes");
+    expect(cleanNotes("  ")).toBe("");
   });
 
   it("reorders professor names", () => {

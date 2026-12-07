@@ -10,7 +10,7 @@ import type { Pins } from "@/lib/pins";
 import { formatTerm } from "@/lib/terms";
 import { sectionKey, type Course, type Section } from "@/lib/types";
 import { CourseCard } from "./CourseCard";
-import { MeetingChips, ProfessorLinks } from "./SectionRow";
+import { ClosedChip, MeetingChips, ProfessorLinks, SectionNotes } from "./SectionRow";
 import type { Selection } from "./usePlanner";
 
 interface Props {
@@ -132,11 +132,13 @@ export function CoursesTab({
                     {(section.ptrm === "8A" || section.ptrm === "8B") && (
                       <Chip className="bg-accent-soft text-fg">{section.ptrm}</Chip>
                     )}
+                    <ClosedChip section={section} />
                   </div>
                   <ProfessorLinks professors={section.professors} size="xs" />
                   <div className="flex flex-wrap gap-1">
                     <MeetingChips section={section} />
                   </div>
+                  <SectionNotes section={section} />
                 </div>
                 {(isPinned || sections.length > 1 || inGroup) && (
                   <IconButton

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seatLevel } from "./format";
+import { isClosedSection, seatLevel } from "./format";
 
 describe("seatLevel", () => {
   it("is full only when no seats are left", () => {
@@ -12,5 +12,14 @@ describe("seatLevel", () => {
   it("treats sections without a seat count as full", () => {
     expect(seatLevel({ availableSeats: 0, totalSeats: 0 })).toBe("full");
     expect(seatLevel({ availableSeats: -2, totalSeats: 30 })).toBe("full");
+  });
+});
+
+describe("isClosedSection", () => {
+  it("spots sections the catalog marks as closed", () => {
+    expect(isClosedSection({ notes: "Sección cerrada. El proceso de inscripción se hace a través de sisinfo.uniandes.edu.co" })).toBe(true);
+    expect(isClosedSection({ notes: "Curso únicamente válido para estudiantes MISIS. Sección cerrada. El proceso…" })).toBe(true);
+    expect(isClosedSection({ notes: "Inscribir al mismo tiempo o antes el curso DISO1000" })).toBe(false);
+    expect(isClosedSection({})).toBe(false);
   });
 });

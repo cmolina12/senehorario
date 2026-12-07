@@ -18,6 +18,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12",
     tag: "Nuevo",
+    text: "Las notas de la oferta oficial aparecen en cada sección: cupos reservados por programa, cursos que debes inscribir al mismo tiempo, cambios de código. Las secciones cerradas, que se inscriben por sisinfo, tienen su propia etiqueta.",
+  },
+  {
+    date: "2026-12",
+    tag: "Nuevo",
     text: "Te avisamos cuando un curso tiene complementaria, laboratorio o trabajo asistido, y puedes agregarlo desde Mis cursos. Cada sección se combina solo con sus complementarias (la A con la A1, A2…).",
   },
   {

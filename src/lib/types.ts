@@ -36,6 +36,8 @@ export interface Section {
   /** Set when this section's catalog title differs from the course's (e.g. another term renamed it). */
   title?: string;
   level?: string; // "PRE" (undergraduate) or "POS" (graduate); missing in older saved plans
+  /** The catalog's note for the section, e.g. "Sección cerrada. El proceso de inscripción se hace a través de sisinfo…". */
+  notes?: string;
 }
 
 export interface Course {
