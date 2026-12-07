@@ -103,9 +103,13 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): O
         : { value: "Sin huecos", label: "entre clases" },
     );
     stats.push({ value: `${clock(s.earliestStart)}–${clock(s.latestEnd)}`, label: "de clase" });
-    if (s.earlyDays > 0) notes.push({ icon: "bi-alarm", text: `6:30 ${s.earlyDays === 1 ? "un día" : `${s.earlyDays} días`}`, warn: true });
+    if (s.earlyDays > 0) notes.push({ icon: "bi-alarm", text: `${s.earlyDays === 1 ? "Un día" : `${s.earlyDays} días`} con clase a las 6:30`, warn: true });
     if (s.lunchlessDays > 0) {
-      notes.push({ icon: "bi-cup-hot", text: `Sin almuerzo ${s.lunchlessDays === 1 ? "un día" : `${s.lunchlessDays} días`}`, warn: true });
+      notes.push({
+        icon: "bi-cup-hot",
+        text: `${s.lunchlessDays === 1 ? "Un día" : `${s.lunchlessDays} días`} sin tiempo para almorzar`,
+        warn: true,
+      });
     }
   }
   // Seats only come up when one is about to run out.
@@ -115,8 +119,12 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): O
   );
   if (tightest && tightest.availableSeats <= 3) {
     const n = tightest.availableSeats;
-    const name = `${tightest.courseCode} ${tightest.sectionId}`;
-    notes.push({ icon: "bi-people", text: n <= 0 ? `${name} sin cupos` : `${name}: ${n} ${plural(n, "cupo", "cupos")}`, warn: true });
+    const name = `${tightest.courseCode} sección ${tightest.sectionId}`;
+    notes.push({
+      icon: "bi-people",
+      text: n <= 0 ? `${name} no tiene cupos` : `${name} solo tiene ${n} ${plural(n, "cupo", "cupos")}`,
+      warn: true,
+    });
   }
   if (s.singleClassDays > 0) notes.push({ icon: "bi-1-circle", text: `${days(s.singleClassDays)} con una sola clase` });
   return { stats, notes };
