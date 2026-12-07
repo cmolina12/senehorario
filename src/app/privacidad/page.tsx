@@ -63,7 +63,7 @@ export default function PrivacidadPage() {
         <p className="text-sm font-semibold text-accent-hover">Privacidad y términos</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Qué hacemos con tus datos</h1>
         <p className="mt-3 text-fg-secondary">
-          Corto y sin letra pequeña. Senéhorario no tiene cuentas ni base de datos, así que hay poco que contar.
+          Senéhorario no tiene cuentas ni base de datos. Esta página explica qué datos usa y las condiciones para usarlo.
         </p>
         <p className="mt-2 text-sm text-fg-muted">Última actualización: {UPDATED}</p>
 
