@@ -178,7 +178,6 @@ export function CalendarView({
           highlights={highlights}
           optionIndex={optionIndex}
           summary={summary}
-          onOptionChange={onOptionChange}
         />
       )}
 

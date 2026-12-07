@@ -1,6 +1,6 @@
-// "Destacadas" and the summary of the option on screen: which options win
-// at something (fewest days, fewest gaps…) and what the current one is like,
-// written from the same numbers the sort orders use.
+// The summary of the option on screen: what its week is like and what it
+// wins among all the options (fewest days, fewest gaps…), written from the
+// same numbers the sort orders use.
 
 import { dayName, plural, WEEK_DAYS } from "./format";
 import { balancedScore, type ScheduleStats } from "./preferences";

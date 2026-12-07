@@ -18,7 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12",
     tag: "Nuevo",
-    text: "Destacadas: arriba del calendario ves qué opción tiene menos días, menos huecos, sale más temprano o empieza más tarde, y saltas a ella con un toque. Cada opción trae un resumen de su semana, y el orden Recomendado ahora sí equilibra días, huecos, horarios y cupos.",
+    text: "Arriba del calendario ves un resumen de cada opción: cuántos días vas, cuántos huecos tienes, a qué hora empiezas y terminas, sus cupos, y si es la de menos días o menos huecos de todas. El orden Recomendado ahora sí equilibra días, huecos, horarios y cupos.",
   },
   {
     date: "2026-12",
