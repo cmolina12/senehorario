@@ -25,6 +25,7 @@ import { PlanControl } from "./PlanControl";
 import { PlansModal } from "./PlansModal";
 import { SearchTab } from "./SearchTab";
 import { useCbus } from "./useCbus";
+import { useCompanions } from "./useCompanions";
 import { useCourseSearch } from "./useCourseSearch";
 import { usePlanner } from "./usePlanner";
 
@@ -42,6 +43,7 @@ const SIDEBAR_TABS: { id: SidebarTab; label: string; icon: string }[] = [
  */
 export function Planner() {
   const planner = usePlanner();
+  const companions = useCompanions(planner.selectedCodes, planner.selectionTerm);
   const search = useCourseSearch();
   const cbuState = useCbus(planner.schedules.length > 0);
   const [tab, setTab] = useState<SidebarTab>("search");
@@ -180,6 +182,8 @@ export function Planner() {
         onGoToSearch={() => showTab("search")}
         groups={planner.groups}
         onGroupsChange={planner.setGroups}
+        companions={companions}
+        onAddCourse={(course) => planner.addSections(course, false)}
         pins={planner.pins}
         onTogglePin={planner.togglePin}
       />

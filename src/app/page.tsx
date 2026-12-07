@@ -217,8 +217,10 @@ export default async function LandingPage() {
                     le enviamos tus cursos, tus planes ni lo que escribes.
                   </FaqItem>
                   <FaqItem question="¿Revisa si un curso tiene laboratorio o curso complementario?">
-                    No automáticamente. Revisa en la oferta si tu curso tiene uno (por ejemplo,
-                    MATE1203 y MATE1203C) y agrégalo también a tu plan para que entre en el horario.
+                    Sí. Si agregas un curso con complementaria, laboratorio o trabajo asistido (por ejemplo,
+                    ECON2107 y ECON2107C), te avisamos en Mis cursos y puedes agregarlo con un toque. Al
+                    generar horarios, cada sección se combina solo con las complementarias que le corresponden
+                    (la A con la A1, A2…). Recuerda que en Banner se inscriben por separado.
                   </FaqItem>
                   <FaqItem question="Tengo una idea o encontré un error, ¿qué hago?">
                     Escríbeme a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> y lo revisamos. Si sabes programar en TypeScript, también puedes
