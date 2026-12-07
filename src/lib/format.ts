@@ -17,7 +17,7 @@ export function dayLabel(day: string): string {
   return DAY_LABELS[key] ?? day?.slice(0, 3) ?? "";
 }
 
-export const WEEK_DAYS: DayOfWeek[] = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+export const WEEK_DAYS: DayOfWeek[] = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 
 const DAY_NAMES: Record<DayOfWeek, string> = {
   MONDAY: "Lunes",
@@ -166,11 +166,10 @@ export function cbuAttrLabel(attr: string): string {
 
 export type SeatLevel = "available" | "low" | "full";
 
+/** "full" only when no seats are left; any free seat at or under half is "low". */
 export function seatLevel(section: Pick<Section, "availableSeats" | "totalSeats">): SeatLevel {
-  const ratio = section.availableSeats / section.totalSeats;
-  if (ratio > 0.5) return "available";
-  if (ratio > 0.1) return "low";
-  return "full";
+  if (section.availableSeats <= 0 || section.totalSeats <= 0) return "full";
+  return section.availableSeats / section.totalSeats > 0.5 ? "available" : "low";
 }
 
 export const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);

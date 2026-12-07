@@ -14,6 +14,12 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  // ---- diciembre 2026 ----
+  {
+    date: "2026-12",
+    tag: "Corrección",
+    text: "Un enlace compartido abre la misma opción que vio quien lo envió, aunque tengas otro orden o filtros. Las secciones con pocos cupos ya no se ven como llenas, y puedes marcar el domingo como día libre.",
+  },
   // ---- noviembre 2026 ----
   {
     date: "2026-11",

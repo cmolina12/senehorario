@@ -176,10 +176,15 @@ export function usePlanner() {
   /**
    * Stores a new selection and regenerates its schedule options. `preferred`
    * is the option to show: an index (kept if still valid) or a schedule to
-   * find again among the new options.
+   * find again among the new options, optionally with an index to use when
+   * it's no longer there.
    */
   const applySelection = useCallback(
-    (update: Selection, preferred: number | ScheduledSection[] = 0, prefs = preferencesRef.current) => {
+    (
+      update: Selection,
+      preferred: number | ScheduledSection[] | { match: ScheduledSection[]; fallback: number } = 0,
+      prefs = preferencesRef.current,
+    ) => {
       version.current++;
       const codes = Object.keys(update.sections);
       const groups = normalizeGroups(update.groups ?? groupsRef.current, codes);
@@ -208,12 +213,15 @@ export function usePlanner() {
       const blockedCodes = slots.filter((_, i) => candidates[i].length === 0).map((slot) => slot.join(" / "));
       const raw = blockedCodes.length > 0 ? [] : generateAllSchedules(candidates);
       const sorted = sortSchedules(mergeHalfSemesterPairs(raw), prefs.sort);
+      const validIndex = (i: number) => (i >= 0 && i < sorted.length ? i : 0);
       let index = 0;
       if (typeof preferred === "number") {
-        if (preferred >= 0 && preferred < sorted.length) index = preferred;
+        index = validIndex(preferred);
       } else {
-        const signature = scheduleSignature(preferred);
-        index = Math.max(0, sorted.findIndex((s) => scheduleSignature(s) === signature));
+        const [match, fallback] = Array.isArray(preferred) ? [preferred, 0] : [preferred.match, preferred.fallback];
+        const signature = scheduleSignature(match);
+        const found = sorted.findIndex((s) => scheduleSignature(s) === signature);
+        index = found >= 0 ? found : validIndex(fallback);
       }
 
       let error = "";
@@ -438,7 +446,15 @@ export function usePlanner() {
 
       const hasPrevious = !!previous && Object.keys(previous.selectedSectionsByCourse).length > 0;
       const savedAs = hasPrevious ? backUpPlan(previous) : null;
-      applySelection({ sections, meta, groups: shared.groups, pins: shared.pins }, shared.optionIndex);
+      // Find the shared option by its sections: the visitor's sort and
+      // filters may order the options differently than the sender's.
+      const option = Object.values(sections)
+        .flat()
+        .filter((s) => shared.optionNrcs.includes(s.nrc)) as ScheduledSection[];
+      applySelection(
+        { sections, meta, groups: shared.groups, pins: shared.pins },
+        option.length > 0 ? { match: option, fallback: shared.optionIndex } : shared.optionIndex,
+      );
       if (!changes.some((c) => c.kind === "unverified")) setVerifiedAt(new Date());
       // The shared selection isn't any of this browser's saved plans.
       setActivePlan(null);
