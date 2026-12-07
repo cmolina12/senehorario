@@ -214,7 +214,8 @@ export default async function LandingPage() {
                     Para abrir un plan en otro dispositivo o compartirlo, usa{" "}
                     <strong>Compartir</strong> (un enlace) o descárgalo desde <strong>Mis planes</strong>.
                     Usamos Google Analytics para contar visitas y saber qué partes del sitio se usan. No
-                    le enviamos tus cursos, tus planes ni lo que escribes.
+                    le enviamos tus cursos, tus planes ni lo que escribes. Los detalles están en{" "}
+                    <Link href="/privacidad">Privacidad y términos</Link>.
                   </FaqItem>
                   <FaqItem question="¿Revisa si un curso tiene laboratorio o curso complementario?">
                     Sí. Si agregas un curso con complementaria, laboratorio o trabajo asistido (por ejemplo,
@@ -241,6 +242,8 @@ export default async function LandingPage() {
           &copy; 2026 Camilo Molina
           <span className="mx-2!">·</span>
           <Link href="/novedades">Novedades</Link>
+          <span className="mx-2!">·</span>
+          <Link href="/privacidad">Privacidad y términos</Link>
           <span className="mx-2!">·</span>
           <a href={`${REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener">
             MIT License
