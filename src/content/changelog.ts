@@ -17,6 +17,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   // ---- diciembre 2026 ----
   {
     date: "2026-12",
+    tag: "Corrección",
+    text: "Los enlaces a los profesores en Los Estudiantes encuentran su perfil aunque allá aparezcan con un nombre más corto. Si no lo encontramos, te llevamos a una búsqueda en vez de una página vacía.",
+  },
+  {
+    date: "2026-12",
     tag: "Nuevo",
     text: "Nueva página de Privacidad y términos: qué se queda en tu navegador, qué mide Google Analytics y qué no hace Senéhorario. Está en el pie de página.",
   },
