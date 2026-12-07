@@ -58,8 +58,8 @@ describe("optionSummary", () => {
     expect(stats[0]).toEqual({ value: "3 días", label: "jue y vie libres" });
     expect(stats[1]).toEqual({ value: "Sin huecos", label: "entre clases" });
     expect(notes).toEqual([
-      { icon: "bi-alarm", text: "6:30 un día", warn: true },
-      { icon: "bi-people", text: "C5 5: 2 cupos", warn: true },
+      { icon: "bi-alarm", text: "Un día con clase a las 6:30", warn: true },
+      { icon: "bi-people", text: "C5 sección 5 solo tiene 2 cupos", warn: true },
       { icon: "bi-1-circle", text: "3 días con una sola clase" },
     ]);
   });
