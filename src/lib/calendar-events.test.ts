@@ -43,6 +43,14 @@ describe("visibleRange", () => {
 });
 
 describe("scheduleToEvents", () => {
+  it("marks classes under an hour as short", () => {
+    const events = scheduleToEvents(
+      [section("1", "A", [["MONDAY", "10:00:00", "10:50:00"], ["TUESDAY", "10:00:00", "11:20:00"]])],
+      ["A"],
+    );
+    expect(events.map((e) => e.classNames)).toEqual([["ev-short"], []]);
+  });
+
   it("marks pinned sections", () => {
     const sec = {
       nrc: "1",

@@ -117,7 +117,7 @@ export function PreferencesPanel({
         <section>
           <Heading>Horario</Heading>
           <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-1 text-xs text-fg-secondary">
+            <label className="flex flex-col gap-1.5 text-xs text-fg-secondary">
               No antes de
               <Select
                 label="No antes de"
@@ -132,7 +132,7 @@ export function PreferencesPanel({
                 ))}
               </Select>
             </label>
-            <label className="space-y-1 text-xs text-fg-secondary">
+            <label className="flex flex-col gap-1.5 text-xs text-fg-secondary">
               No después de
               <Select
                 label="No después de"

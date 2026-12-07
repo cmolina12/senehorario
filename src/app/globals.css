@@ -359,6 +359,23 @@
   white-space: nowrap;
 }
 
+/* Classes under an hour: code and time on one line, no title. */
+.fc .ev-short .ev {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  padding-top: 3px;
+}
+
+.fc .ev-short .ev-title {
+  display: none;
+}
+
+.fc .ev-short .ev-time {
+  margin-top: 0;
+}
+
 .ev-virtual {
   display: inline-flex;
   align-items: center;
