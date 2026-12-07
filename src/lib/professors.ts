@@ -1,20 +1,10 @@
-// Links to a professor's Los Estudiantes profile. The catalog gives full
-// names ("ANDRES LEONARDO MEDAGLIA GONZALEZ" after reordering), but Los
-// Estudiantes often lists a shorter one ("andres-medaglia-gonzalez"), so we
-// can't build the URL directly. /api/profesor tries these candidates and
-// redirects to the first page that exists.
+// Professor names: the catalog writes them surnames first, and we link each
+// one to Los Estudiantes. Their profile URLs often use a shorter name than
+// the catalog's, and we can't check which one exists (their robots.txt
+// doesn't allow requests from our server), so we link a best guess and offer
+// a web search limited to their professor pages as the fallback.
 
 export const PROFESSORS_BASE = "https://losestudiantes.com/uniandes/professors/";
-
-export function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-");
-}
 
 // Particles belong to the word after them: "DEL VALLE", "DE LA ROSA".
 const PARTICLES = new Set(["da", "das", "de", "del", "der", "di", "do", "dos", "la", "las", "le", "los", "van", "von"]);
@@ -34,28 +24,28 @@ export function nameParts(name: string): string[] {
   return parts;
 }
 
-/**
- * Slugs to try for a display name ("Nombre1 Nombre2 Apellido1 Apellido2"),
- * most specific first so the full name wins when it exists.
- */
-export function professorSlugCandidates(name: string): string[] {
-  const p = nameParts(name).map(slugify).filter(Boolean);
-  const variants: string[][] = [p];
-  if (p.length === 4 || p.length === 5) {
-    // Given names first, then the two surnames.
-    const [s1, s2] = p.slice(-2);
-    const [g1, g2] = p;
-    variants.push([g1, s1, s2]);
-    if (p.length === 5) variants.push([g1, g2, s1, s2]);
-    variants.push([g2, s1, s2], [g1, s1], [g2, s1]);
-  } else if (p.length === 3) {
-    const [g1, s1] = p;
-    variants.push([g1, s1]);
-  }
-  return [...new Set(variants.map((v) => v.join("-")).filter(Boolean))];
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-");
 }
 
-/** Web search fallback when no candidate page exists. */
+/**
+ * Best guess at a profile slug for a display name ("Nombre1 Nombre2
+ * Apellido1 Apellido2"): the first given name and both surnames, the most
+ * common form on Los Estudiantes ("andres-medaglia-gonzalez").
+ */
+export function professorSlug(name: string): string {
+  const p = nameParts(name);
+  const guess = p.length >= 4 && p.length <= 5 ? [p[0], ...p.slice(-2)] : p;
+  return slugify(guess.join(" "));
+}
+
+/** Web search for the professor among Los Estudiantes' professor pages. */
 export function professorSearchUrl(name: string): string {
   const q = `site:losestudiantes.com/uniandes/professors ${name.trim()}`;
   return `https://www.google.com/search?q=${encodeURIComponent(q)}`;

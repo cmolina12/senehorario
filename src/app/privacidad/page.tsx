@@ -89,7 +89,8 @@ export default function PrivacidadPage() {
             <Item title="Búsquedas">
               Cuando buscas un curso, la búsqueda pasa por el servidor de Senéhorario hacia la oferta de cursos
               de la Universidad. No la guardamos, pero el proveedor que aloja el sitio (Vercel) puede llevar
-              registros técnicos de las solicitudes por un tiempo limitado.
+              registros técnicos de las solicitudes por un tiempo limitado. Si tocas la lupa junto al nombre de
+              un profesor, se abre una búsqueda de Google con ese nombre para encontrar su perfil en Los Estudiantes.
             </Item>
             <Item title="Google Analytics">
               Usamos Google Analytics para contar visitas y saber qué partes del sitio se usan. Google guarda

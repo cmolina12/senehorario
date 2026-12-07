@@ -4,7 +4,6 @@
 // calls the real catalog (`npm run check:catalog`).
 
 import { describe, expect, it } from "vitest";
-import { PROFESSORS_BASE } from "@/lib/professors";
 import { getCBUCourses, searchCourses } from "@/lib/uniandes";
 
 const SITE = process.env.SITE_URL ?? "https://senehorario.cmolina.xyz";
@@ -56,15 +55,5 @@ describe("live site", () => {
   it("serves the planner", async () => {
     const res = await fetch(`${SITE}/planning`);
     expect(res.status).toBe(200);
-  });
-});
-
-// /api/profesor tells real profiles from missing ones by status code, so a
-// "not found" page served with 200 would send every link to the wrong place.
-describe("Los Estudiantes", () => {
-  it("answers 404 for a missing professor and 200 for a real one", async () => {
-    const head = (slug: string) => fetch(PROFESSORS_BASE + slug, { method: "HEAD" }).then((r) => r.status);
-    expect(await head("zzzq-senehorario-check")).toBe(404);
-    expect(await head("andres-medaglia-gonzalez")).toBe(200);
   });
 });
