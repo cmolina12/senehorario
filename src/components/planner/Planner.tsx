@@ -227,7 +227,8 @@ export function Planner() {
               alt=""
               className="size-9 transition-transform group-hover:-rotate-6 motion-reduce:transition-none"
             />
-            <span className="font-extrabold tracking-tight">Senéhorario</span>
+            {/* The mascot alone links home on phones, so the plan controls fit. */}
+            <span className="sr-only font-extrabold tracking-tight sm:not-sr-only">Senéhorario</span>
           </Link>
           <span className="hidden h-5 w-px bg-border sm:block" aria-hidden="true"></span>
           {/* What you're working on: the period and the plan. */}
@@ -244,7 +245,7 @@ export function Planner() {
             />
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <NewsLink />
           <ThemeToggle />
         </div>

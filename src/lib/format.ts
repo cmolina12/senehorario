@@ -100,8 +100,11 @@ export function formatLocation(location: string): string {
 }
 
 /** "10:42 a. m." in Bogotá time, for "checked at" notes. */
+/** Non-breaking spaces keep "a. m." from splitting across lines. */
 export const clockTime = (date: Date) =>
-  date.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" });
+  date
+    .toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" })
+    .replace(/\s/g, "\u00a0");
 
 /** Joins class names, skipping falsy values. */
 export const cn = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(" ");
