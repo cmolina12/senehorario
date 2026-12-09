@@ -18,7 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12",
     tag: "Corrección",
-    text: "En el celular, los botones de arriba del planificador ya no se montan uno encima de otro.",
+    text: "En el celular, los botones de arriba del planificador ya no se montan uno encima de otro. Y en el calendario, cuando una clase 8A y una 8B van a la misma hora, la hora ya no se corta.",
   },
   {
     date: "2026-12",
