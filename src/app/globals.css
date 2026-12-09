@@ -352,11 +352,23 @@
   overflow: hidden;
 }
 
+/* Wraps after the dash when 8A and 8B classes share a slot side by side. */
 .ev-time {
   margin-top: auto;
   font-size: 0.6875rem;
   color: var(--text-secondary);
-  white-space: nowrap;
+}
+
+/* 8A and 8B classes in the same slot sit side by side. When that leaves a
+   sliver, drop the title so the code and the time still fit. */
+.fc .fc-timegrid-event .fc-event-main {
+  container-type: inline-size;
+}
+
+@container (max-width: 100px) {
+  .ev-title {
+    display: none;
+  }
 }
 
 /* Classes under an hour: code and time on one line, no title. */
