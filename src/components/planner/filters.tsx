@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { useDismissable } from "@/components/ui";
 import { cn } from "@/lib/format";
 import { hasActiveFilters, NO_FILTERS, type SearchFilters } from "@/lib/search-filters";
@@ -52,7 +53,30 @@ export function FilterMenu<T extends string>({
   onChange: (value: T | "") => void;
 }) {
   const { open, setOpen, ref, rendered, closing } = useDismissable();
+  const menu = useRef<HTMLDivElement>(null);
   const current = options.find((o) => o.value === value);
+
+  // A chip near the right edge of the sidebar would get its menu clipped by
+  // the scrolling panel; open it leftward instead. Set on the element before
+  // paint, so it never flashes in the wrong place.
+  useLayoutEffect(() => {
+    const el = menu.current;
+    if (!rendered || !el || !ref.current) return;
+    let edge = window.innerWidth;
+    for (let parent = ref.current.parentElement; parent; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      if (style.overflowX !== "visible" || style.overflowY !== "visible") {
+        edge = parent.getBoundingClientRect().right;
+        break;
+      }
+    }
+    // offsetWidth ignores the pop-in animation's scale.
+    const flip = ref.current.getBoundingClientRect().left + el.offsetWidth > edge - 8;
+    el.style.left = flip ? "auto" : "";
+    el.style.right = flip ? "0" : "";
+    el.style.transformOrigin = flip ? "top right" : "";
+  }, [rendered, ref]);
+
   const choices: { value: T | ""; label: string }[] = [{ value: "", label: anyLabel }, ...options];
 
   return (
@@ -70,10 +94,12 @@ export function FilterMenu<T extends string>({
       </button>
       {rendered && (
         <div
+          ref={menu}
           role="listbox"
           aria-label={label}
           className={cn(
-            "absolute top-full left-0 z-20 mt-1 min-w-40 origin-top-left rounded-xl border border-border bg-surface py-1 shadow-lg shadow-black/10",
+            "absolute top-full z-20 mt-1 min-w-40 rounded-xl border border-border bg-surface py-1 shadow-lg shadow-black/10",
+            "left-0 origin-top-left",
             closing ? "pointer-events-none animate-pop-out" : "animate-pop-in",
           )}
         >
