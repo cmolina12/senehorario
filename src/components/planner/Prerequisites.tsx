@@ -30,18 +30,16 @@ export function Prerequisites({ section }: { section: Pick<Section, "term" | "pt
 
   if (details === undefined) {
     return (
-      <div className="space-y-1.5">
-        <h3 className="text-xs text-fg-muted">Prerrequisitos</h3>
-        <div className="h-4 w-48 animate-pulse rounded bg-surface-inset" aria-label="Consultando prerrequisitos" />
-      </div>
+      <Row label="Prerrequisitos">
+        <span className="inline-block h-3.5 w-24 animate-pulse rounded bg-surface-inset" aria-label="Consultando prerrequisitos" />
+      </Row>
     );
   }
   if (details === "error") {
     return (
-      <div className="space-y-1.5">
-        <h3 className="text-xs text-fg-muted">Prerrequisitos</h3>
-        <p className="text-xs text-fg-muted">No pudimos consultar los prerrequisitos de esta sección.</p>
-      </div>
+      <Row label="Prerrequisitos">
+        <span className="text-fg-muted">No pudimos consultarlos</span>
+      </Row>
     );
   }
   // Keyed by section so it folds again when another class opens.
@@ -57,36 +55,31 @@ function Body({ details }: { details: api.CourseDetails }) {
   const foldable = listed.length > 0;
 
   return (
-    <div className="space-y-2 text-sm">
+    <div className="space-y-2.5">
       {foldable ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="flex w-full items-baseline justify-between gap-3 text-left"
-        >
-          <span className="flex min-w-0 items-baseline gap-2">
-            <span className="text-xs text-fg-muted">Prerrequisitos</span>
-            <span className="truncate text-sm text-fg">{tree ? requirementSummary(tree) : "Ver en la oferta"}</span>
-          </span>
-          <i className={cn("bi bi-chevron-down text-xs text-fg-muted transition-transform", open && "rotate-180")} aria-hidden="true"></i>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="w-full text-left">
+          <Row label="Prerrequisitos">
+            <span className="flex items-baseline gap-2">
+              <span className="truncate">{tree ? requirementSummary(tree) : "Ver en la oferta"}</span>
+              <i className={cn("bi bi-chevron-down text-xs text-fg-muted transition-transform", open && "rotate-180")} aria-hidden="true"></i>
+            </span>
+          </Row>
         </button>
       ) : (
-        <h3 className="text-xs text-fg-muted">Prerrequisitos</h3>
+        <Row label="Prerrequisitos">
+          <span className="text-fg-muted">Ninguno en la oferta</span>
+        </Row>
       )}
-      {listed.length === 0 ? (
-        <p className="text-xs text-fg-secondary">La oferta no lista prerrequisitos para esta sección.</p>
-      ) : !open ? null : tree ? (
+      {listed.length === 0 || !open ? null : tree ? (
         <RequirementView requirement={tree} />
       ) : (
         // Something we couldn't read: show the catalog's own words rather than guess.
         <p className="text-xs leading-relaxed text-fg-secondary">{sentence(listed.map((p) => p.descr).join(" Y "))}</p>
       )}
       {restrictions.map((r) => (
-        <p key={r.label} className="flex items-start gap-1.5 text-xs text-fg-secondary">
-          <i className="bi bi-person-check mt-px" aria-hidden="true"></i>
-          <span>{restrictionText(r)}</span>
-        </p>
+        <Row key={r.label} label="Inscripción">
+          {restrictionText(r)}
+        </Row>
       ))}
     </div>
   );
@@ -197,3 +190,13 @@ function sentence(text: string): string {
 
 /** Codes without a course number are exams or language levels, not classes. */
 const requirementKind = (code: string) => (/\d{4}/.test(code) ? "" : "Requisito o examen");
+
+/** Label on the left, value on the right, like the rest of the details. */
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 text-sm">
+      <span className="shrink-0 text-fg-secondary">{label}</span>
+      <span className="min-w-0 text-right text-fg">{children}</span>
+    </div>
+  );
+}

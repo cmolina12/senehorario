@@ -50,8 +50,8 @@ export function ProgramSeats({
   const columns = "grid-cols-[0.5rem_minmax(0,1fr)_3.75rem]";
 
   return (
-    <div className="space-y-2.5 pt-2">
-      <h4 className="text-xs text-fg-muted">Cupos por programa</h4>
+    <div className="space-y-2 pt-1">
+      <h4 className="text-xs font-semibold text-fg-secondary">Por programa</h4>
       <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-inset" aria-hidden="true">
         {groups.map((q, i) => (
           <div
@@ -98,13 +98,13 @@ export function ProgramSeats({
         })}
       </ul>
 
-      <p className={cn("text-xs", mine ? "text-fg-secondary" : "font-medium text-warning")}>{explain(mine, ownGroups.length, groups, profile)}</p>
-      {!isProfileEmpty(profile) && <p className="text-xs text-fg-muted">Puedes cambiar tu nivel, facultad y programas en Preferencias.</p>}
-      {profileMissesBroad(groups, profile) && (
-        <p className="text-xs text-fg-muted">
-          Hay cupos para toda una facultad o nivel. Elige los tuyos en Preferencias para saber si te tocan.
-        </p>
-      )}
+      {/* One short note: what it means for you, then where to change it. */}
+      <p className="text-xs leading-relaxed text-fg-muted">
+        <span className={mine ? "text-fg-secondary" : "font-medium text-warning"}>{explain(mine, ownGroups.length, groups, profile)}</span>{" "}
+        {profileMissesBroad(groups, profile)
+          ? "Hay cupos para toda una facultad o nivel. Elige los tuyos en Preferencias para saber si te tocan."
+          : !isProfileEmpty(profile) && "Puedes cambiarlo en Preferencias."}
+      </p>
     </div>
   );
 }
