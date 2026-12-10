@@ -16,16 +16,19 @@ export function FilterChip({
   onClick,
   disabled,
   title,
+  expanded,
   children,
 }: {
   active: boolean;
   onClick: () => void;
   disabled?: boolean;
   title?: string;
+  /** Set when the chip opens a panel. */
+  expanded?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} disabled={disabled} title={title} className={chipClass(active)}>
+    <button type="button" onClick={onClick} aria-pressed={active} aria-expanded={expanded} disabled={disabled} title={title} className={chipClass(active)}>
       {children}
     </button>
   );

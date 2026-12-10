@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CardSkeletons, EmptyState } from "@/components/ui";
 import { DEPARTMENTS, FIT_ATTRS, fitSourceLabel, type FitSource } from "@/lib/fit-sources";
-import { CBU_AREA_FILTERS, plural } from "@/lib/format";
+import { CBU_AREA_FILTERS, cn, plural } from "@/lib/format";
 import { filterCourses, hasActiveFilters, NO_FILTERS, type SearchFilters } from "@/lib/search-filters";
 import { coursesInTerm } from "@/lib/terms";
 import type { Course, ScheduledSection, Section } from "@/lib/types";
@@ -45,8 +45,7 @@ export function FitTab({
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [attrFilters, setAttrFilters] = useState<string[]>([]);
   const [areaFilter, setAreaFilter] = useState("");
-  const [department, setDepartment] = useState(source.kind === "department" ? source.code : "");
-  const [pickingDepartment, setPickingDepartment] = useState(source.kind === "department");
+  const [pickingDepartment, setPickingDepartment] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const isCbu = source.kind === "cbu";
@@ -77,13 +76,8 @@ export function FitTab({
   }
 
   const choose = (next: FitSource) => {
-    setPickingDepartment(next.kind === "department");
+    setPickingDepartment(false);
     onSourceChange(next);
-  };
-  const submitDepartment = (code: string) => {
-    const clean = code.trim().toUpperCase();
-    setDepartment(clean);
-    if (/^[A-Z]{3,5}$/.test(clean)) onSourceChange({ kind: "department", code: clean });
   };
   const toggleAttr = (code: string) =>
     setAttrFilters((f) => (f.includes(code) ? f.filter((x) => x !== code) : [...f, code]));
@@ -93,7 +87,6 @@ export function FitTab({
     setAreaFilter("");
   };
   const hasFilters = hasActiveFilters(filters) || (narrows && attrFilters.length > 0) || (isCbu && !!areaFilter);
-  const waitingForDepartment = pickingDepartment && source.kind !== "department";
   const label = fitSourceLabel(source);
 
   return (
@@ -101,9 +94,7 @@ export function FitTab({
       <div>
         <h2 className="text-base font-extrabold tracking-tight">Encajan en la opción {optionNumber}</h2>
         <p className="text-sm text-fg-secondary">
-          {waitingForDepartment
-            ? "Escribe el código de un departamento"
-            : fit.loading
+          {fit.loading
               ? `Cargando ${label}…`
               : `${fitting.length} ${plural(fitting.length, "curso encaja", "cursos encajan")} sin choques`}
         </p>
@@ -111,69 +102,37 @@ export function FitTab({
 
       <div className="space-y-2">
         <FilterRow label="Buscar en">
-          <FilterChip active={isCbu && !pickingDepartment} onClick={() => choose({ kind: "cbu" })}>
+          <FilterChip active={isCbu} onClick={() => choose({ kind: "cbu" })}>
             CBUs
           </FilterChip>
           {FIT_ATTRS.map((a) => (
             <FilterChip
               key={a.code}
-              active={source.kind === "attr" && source.code === a.code && !pickingDepartment}
+              active={source.kind === "attr" && source.code === a.code}
               onClick={() => choose({ kind: "attr", code: a.code })}
             >
               {a.label}
             </FilterChip>
           ))}
           <FilterChip
-            active={pickingDepartment}
-            onClick={() => {
-              setPickingDepartment(true);
-              if (/^[A-Z]{3,5}$/.test(department)) onSourceChange({ kind: "department", code: department });
-            }}
+            active={source.kind === "department"}
+            onClick={() => setPickingDepartment((p) => !p)}
+            expanded={pickingDepartment}
           >
-            Departamento
+            {source.kind === "department" ? source.code : "Departamento"}
+            <i className={cn("bi bi-chevron-down text-2xs transition-transform", pickingDepartment && "rotate-180")} aria-hidden="true"></i>
           </FilterChip>
         </FilterRow>
 
         {pickingDepartment && (
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              submitDepartment(department);
-            }}
-          >
-            <input
-              type="text"
-              list="fit-departments"
-              enterKeyHint="search"
-              autoCapitalize="characters"
-              maxLength={5}
-              placeholder="Código, por ejemplo IIND"
-              aria-label="Código del departamento"
-              value={department}
-              onChange={(e) => {
-                const value = e.target.value.toUpperCase();
-                setDepartment(value);
-                // Picking a suggestion loads it right away.
-                if (DEPARTMENTS.includes(value)) submitDepartment(value);
-              }}
-              className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg uppercase placeholder:text-fg-muted placeholder:normal-case transition focus:border-accent focus:ring-3 focus:ring-accent/25 focus:outline-none"
-            />
-            <datalist id="fit-departments">
-              {DEPARTMENTS.map((d) => (
-                <option key={d} value={d} />
-              ))}
-            </datalist>
-            <button
-              type="submit"
-              className="h-9 shrink-0 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent transition hover:bg-accent-hover"
-            >
-              Ver
-            </button>
-          </form>
+          <DepartmentPicker
+            current={source.kind === "department" ? source.code : ""}
+            onPick={(code) => choose({ kind: "department", code })}
+            onClose={() => setPickingDepartment(false)}
+          />
         )}
 
-        {!waitingForDepartment && narrows && (
+        {narrows && (
           <FilterRow label="Que sean">
             {NARROWING_ATTRS.map((a) => (
               <FilterChip key={a.code} active={attrFilters.includes(a.code)} onClick={() => toggleAttr(a.code)}>
@@ -182,7 +141,7 @@ export function FitTab({
             ))}
           </FilterRow>
         )}
-        {!waitingForDepartment && isCbu && (
+        {isCbu && (
           <FilterRow label="Área">
             {CBU_AREA_FILTERS.map((f) => (
               <FilterChip
@@ -195,7 +154,7 @@ export function FitTab({
             ))}
           </FilterRow>
         )}
-        {!waitingForDepartment && (
+        {(
           <div className="border-t border-border pt-2">
             <SectionFilterBar
               filters={filters}
@@ -206,8 +165,8 @@ export function FitTab({
         )}
       </div>
 
-      {!waitingForDepartment && fit.loading && <CardSkeletons count={4} label={`Cargando ${label}…`} />}
-      {!waitingForDepartment && fit.error && (
+      {fit.loading && <CardSkeletons count={4} label={`Cargando ${label}…`} />}
+      {fit.error && (
         <EmptyState icon="bi-exclamation-triangle" tone="danger" title={`No pudimos cargar los ${label}`}>
           {fit.error}{" "}
           <button type="button" onClick={fit.retry} className="font-semibold text-fg underline underline-offset-2">
@@ -215,7 +174,7 @@ export function FitTab({
           </button>
         </EmptyState>
       )}
-      {!waitingForDepartment && !fit.loading && !fit.error && fitting.length === 0 && (
+      {!fit.loading && !fit.error && fitting.length === 0 && (
         <EmptyState icon="bi-calendar-x" title="Ningún curso encaja">
           {hasFilters ? (
             <button type="button" onClick={clearAll} className="font-semibold text-fg underline underline-offset-2">
@@ -226,7 +185,7 @@ export function FitTab({
           )}
         </EmptyState>
       )}
-      {!waitingForDepartment && !fit.loading && !fit.error && fitting.length > 0 && (
+      {!fit.loading && !fit.error && fitting.length > 0 && (
         <div className="space-y-2.5">
           {fit.truncated && (
             <p className="text-xs text-fg-muted">
@@ -269,6 +228,96 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
     <div className="flex items-start gap-2" role="group" aria-label={label}>
       <span className="w-16 shrink-0 pt-1.5 text-xs text-fg-muted">{label}</span>
       <div className="flex flex-wrap gap-1.5">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Every department code as a grid, narrowed as you type. Enter picks the first
+ * match, or the typed code itself when it isn't in the list yet.
+ */
+function DepartmentPicker({
+  current,
+  onPick,
+  onClose,
+}: {
+  current: string;
+  onPick: (code: string) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    input.current?.focus();
+    // Show the current department without scrolling the page itself.
+    const selected = list.current?.querySelector<HTMLElement>("[aria-selected=true]");
+    if (list.current && selected) list.current.scrollTop = selected.offsetTop - 4;
+  }, []);
+
+  const typed = query.trim().toUpperCase();
+  // Codes that start with what was typed come first: "IN" -> INTL before AFIN.
+  const matches = [
+    ...DEPARTMENTS.filter((d) => d.startsWith(typed)),
+    ...DEPARTMENTS.filter((d) => !d.startsWith(typed) && d.includes(typed)),
+  ];
+  const pick = () => {
+    if (matches.length > 0) onPick(matches[0]);
+    else if (/^[A-Z]{3,5}$/.test(typed)) onPick(typed);
+  };
+
+  return (
+    <div className="space-y-2 rounded-xl border border-border bg-surface-inset p-2.5">
+      <div className="relative">
+        <i className="bi bi-search pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-fg-muted" aria-hidden="true"></i>
+        <input
+          ref={input}
+          type="text"
+          enterKeyHint="go"
+          autoCapitalize="characters"
+          autoComplete="off"
+          maxLength={5}
+          placeholder="Busca un código, por ejemplo IIND"
+          aria-label="Buscar departamento"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              pick();
+            } else if (e.key === "Escape") onClose();
+          }}
+          className="h-9 w-full rounded-lg border border-border bg-surface pr-3 pl-8 text-sm text-fg uppercase placeholder:text-fg-muted placeholder:normal-case transition focus:border-accent focus:ring-3 focus:ring-accent/25 focus:outline-none"
+        />
+      </div>
+      {matches.length > 0 ? (
+        <div
+          ref={list}
+          className="scrollbar-thin relative grid max-h-44 grid-cols-4 gap-1 overflow-y-auto sm:grid-cols-5"
+          role="listbox"
+          aria-label="Departamentos"
+        >
+          {matches.map((code) => (
+            <button
+              key={code}
+              type="button"
+              role="option"
+              aria-selected={code === current}
+              onClick={() => onPick(code)}
+              className={cn(
+                "rounded-md px-2 py-1.5 text-xs font-semibold transition",
+                code === current ? "bg-accent text-on-accent" : "text-fg-secondary hover:bg-surface-hover hover:text-fg",
+              )}
+            >
+              {code}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="px-1 text-xs text-fg-muted">
+          {/^[A-Z]{3,5}$/.test(typed) ? `Presiona Enter para buscar ${typed}.` : "Ningún código coincide."}
+        </p>
+      )}
     </div>
   );
 }
