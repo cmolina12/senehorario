@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import * as api from "@/lib/api";
-import { parseRequirements, toRestriction, type Requirement, type Restriction } from "@/lib/prerequisites";
+import { cn } from "@/lib/format";
+import { parseRequirements, requirementSummary, toRestriction, type Requirement, type Restriction } from "@/lib/prerequisites";
 import type { Section } from "@/lib/types";
 
 /**
@@ -27,34 +28,59 @@ export function Prerequisites({ section }: { section: Pick<Section, "term" | "pt
 
   const details = state?.key === key ? state.details : undefined;
 
-  return (
-    <div className="space-y-1.5">
-      <h3 className="text-xs text-fg-muted">Prerrequisitos</h3>
-      {details === undefined ? (
+  if (details === undefined) {
+    return (
+      <div className="space-y-1.5">
+        <h3 className="text-xs text-fg-muted">Prerrequisitos</h3>
         <div className="h-4 w-48 animate-pulse rounded bg-surface-inset" aria-label="Consultando prerrequisitos" />
-      ) : details === "error" ? (
+      </div>
+    );
+  }
+  if (details === "error") {
+    return (
+      <div className="space-y-1.5">
+        <h3 className="text-xs text-fg-muted">Prerrequisitos</h3>
         <p className="text-xs text-fg-muted">No pudimos consultar los prerrequisitos de esta sección.</p>
-      ) : (
-        <Body details={details} />
-      )}
-    </div>
-  );
+      </div>
+    );
+  }
+  // Keyed by section so it folds again when another class opens.
+  return <Body key={key} details={details} />;
 }
 
+/** Folded to one line by default: real requirements can run long. */
 function Body({ details }: { details: api.CourseDetails }) {
+  const [open, setOpen] = useState(false);
   const listed = details.prereq.filter((p) => p.code.trim());
   const tree = parseRequirements(listed);
   const restrictions = details.restr.map(toRestriction).filter((r) => r !== null);
+  const foldable = listed.length > 0;
 
   return (
     <div className="space-y-2 text-sm">
+      {foldable ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="flex w-full items-baseline justify-between gap-3 text-left"
+        >
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="text-xs text-fg-muted">Prerrequisitos</span>
+            <span className="truncate text-sm text-fg">{tree ? requirementSummary(tree) : "Ver en la oferta"}</span>
+          </span>
+          <i className={cn("bi bi-chevron-down text-xs text-fg-muted transition-transform", open && "rotate-180")} aria-hidden="true"></i>
+        </button>
+      ) : (
+        <h3 className="text-xs text-fg-muted">Prerrequisitos</h3>
+      )}
       {listed.length === 0 ? (
         <p className="text-xs text-fg-secondary">La oferta no lista prerrequisitos para esta sección.</p>
-      ) : tree ? (
+      ) : !open ? null : tree ? (
         <RequirementView requirement={tree} />
       ) : (
         // Something we couldn't read: show the catalog's own words rather than guess.
-        <p className="text-fg-secondary">{listed.map((p) => p.descr.replace(/\s+/g, " ").trim()).join(" Y ")}</p>
+        <p className="text-xs leading-relaxed text-fg-secondary">{sentence(listed.map((p) => p.descr).join(" Y "))}</p>
       )}
       {restrictions.map((r) => (
         <p key={r.label} className="flex items-start gap-1.5 text-xs text-fg-secondary">
@@ -110,21 +136,36 @@ function Groups({ items }: { items: Requirement[] }) {
   );
 }
 
+// Long lists of alternatives (English levels, say) show a few and fold the rest.
+const FOLD_AFTER = 4;
+const FOLDED = 3;
+
 /** Alternatives: every line after the first starts with a quiet "o". */
 function Group({ items }: { items: Requirement[] }) {
+  const [open, setOpen] = useState(false);
+  const folded = !open && items.length > FOLD_AFTER;
+  const shown = folded ? items.slice(0, FOLDED) : items;
   return (
     <ul>
-      {items.map((item, i) => (
+      {shown.map((item, i) => (
         <li key={i} className="flex min-w-0 items-baseline gap-1.5 py-0.5">
           <span className="w-3 shrink-0 text-2xs text-fg-muted">{i > 0 ? "o" : ""}</span>
           {item.kind === "course" ? (
             <CourseLine course={item} />
           ) : (
-            // Rare: a nested Y inside alternatives; list its courses joined.
-            <span className="text-sm">{courseCodes(item).join(" y ")}</span>
+            // A pair needed together inside alternatives ("FISI1028 y FISI1029").
+            <span className="text-xs font-semibold text-fg-secondary tabular-nums">{courseCodes(item).join(" y ")}</span>
           )}
         </li>
       ))}
+      {folded && (
+        <li className="flex items-baseline gap-1.5 py-0.5">
+          <span className="w-3 shrink-0 text-2xs text-fg-muted">o</span>
+          <button type="button" onClick={() => setOpen(true)} className="text-xs font-semibold text-fg-secondary underline-offset-2 hover:text-fg hover:underline">
+            {items.length - FOLDED} opciones más
+          </button>
+        </li>
+      )}
     </ul>
   );
 }
@@ -133,7 +174,8 @@ function CourseLine({ course }: { course: Extract<Requirement, { kind: "course" 
   return (
     <span className="flex min-w-0 items-baseline gap-2.5">
       <span className="w-[4.25rem] shrink-0 text-xs font-semibold text-fg-secondary tabular-nums">{course.code}</span>
-      <span className="truncate text-sm text-fg">{course.name ?? ""}</span>
+      {/* Requirement codes like INGL4 have no name; say what kind of thing they are. */}
+      <span className={cn("truncate text-sm", course.name ? "text-fg" : "text-fg-muted")}>{course.name ?? requirementKind(course.code)}</span>
     </span>
   );
 }
@@ -146,3 +188,12 @@ function restrictionText(r: Restriction): string {
   const who = r.label === "Nivel" || r.label === "Programa" ? `estudiantes de ${values}` : `${r.label.toLowerCase()}: ${values}`;
   return r.only ? `Solo para ${who}` : `No disponible para ${who}`;
 }
+
+/** Catalog capitals as a calm sentence: "(CÁLCULO O FÍSICA) Y …" -> "(Cálculo o física) y …". */
+function sentence(text: string): string {
+  const lower = text.replace(/\s+/g, " ").trim().toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+/** Codes without a course number are exams or language levels, not classes. */
+const requirementKind = (code: string) => (/\d{4}/.test(code) ? "" : "Requisito o examen");

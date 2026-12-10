@@ -15,7 +15,33 @@ const IIND2106 = {
 const codes = (r: Requirement | null): unknown =>
   !r ? null : r.kind === "course" ? r.code : { [r.kind]: r.items.map(codes) };
 
+// IIND4101: courses mixed with English, reading and exam requirement codes.
+const IIND4101 = {
+  code: " (   (IIND 2103 O IIND 2501 O IELE 3006) Y (MATE 1208 O MATE 1207) Y (   (FISI 1028 Y FISI 1029) O FISI 1528) Y (LENG 2999 O LENG 1103 O LENG 1156 O LENG 3001 O INGL4  O ENGL7  O INLE4  O INLE5  O RLEC1  O RLEN1 ) Y (LITE 1611 O LENG 1512 O LITE 1622 O ESCR 1102)   ) O DOMA1  O EXDO1  ",
+  descr:
+    " (  (PRINCIPIOS OPTIMIZACIÓN O MODELADO EN OPTIMIZACIÓN O OPTIMIZACIÓN) Y (CÁLCULO VECTORIAL (HONORES) O CÁLCULO VECTORIAL) Y (  (FÍSICA II Y FÍSICA EXPERIMENTAL II) O FÍSICA II) Y (REQUISITO LECTURA INGLÉS O INGLÉS 3 O ENGLISH 06 O REQUISITO C1 LENG. PRIN. O INGL4 O ENGL7 O INLE4 O INLE5 O RLEC1 O RLEN1) Y (ESPAÑOL O ESCRITURA UNIVERSITARIA II O ESCRITURA UNIVERSITARIA II O ESCRITURA UNIVERSITARIA II)  ) O DOMA1 O EXDO1",
+};
+
 describe("parseRequirement", () => {
+  it("reads requirement codes like INGL4 next to courses", () => {
+    const r = parseRequirement(IIND4101);
+    expect(r?.kind).toBe("any");
+    expect(r?.kind === "any" && r.items.map((x) => (x.kind === "course" ? x.code : x.kind))).toEqual(["all", "DOMA1", "EXDO1"]);
+    const english = r?.kind === "any" && r.items[0].kind === "all" ? r.items[0].items[3] : null;
+    expect(english?.kind === "any" && english.items.map((x) => x.kind === "course" && [x.code, x.name ?? null])).toEqual([
+      ["LENG2999", "Requisito lectura inglés"],
+      ["LENG1103", "Inglés 3"],
+      ["LENG1156", "English 06"],
+      ["LENG3001", "Requisito c1 leng. prin."],
+      ["INGL4", null],
+      ["ENGL7", null],
+      ["INLE4", null],
+      ["INLE5", null],
+      ["RLEC1", null],
+      ["RLEN1", null],
+    ]);
+  });
+
   it("reads a list of alternatives with their names, parentheses in names included", () => {
     const r = parseRequirement(MATE1214);
     expect(codes(r)).toEqual({ any: ["MATE1203", "MATE1204", "MATE1212"] });

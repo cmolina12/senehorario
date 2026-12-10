@@ -22,7 +22,8 @@ type Token = { kind: "course"; code: string } | { kind: "and" | "or" | "(" | ")"
 
 function tokenize(expression: string): Token[] | null {
   const tokens: Token[] = [];
-  const pattern = /\s*(?:(\()|(\))|\b(Y)\b|\b(O)\b|([A-Z]{3,5})\s*(\d{4}[A-Z]?))/gy;
+  // Courses ("MATE 1203") and requirement codes such as English levels or exams ("INGL4", "RLEC1").
+  const pattern = /\s*(?:(\()|(\))|\b(Y)\b|\b(O)\b|([A-Z]{3,5})\s*(\d{4}[A-Z]?)|\b([A-Z]{3,5}\d{1,2})\b)/gy;
   let match: RegExpExecArray | null;
   let consumed = 0;
   while ((match = pattern.exec(expression)) !== null) {
@@ -31,6 +32,7 @@ function tokenize(expression: string): Token[] | null {
     else if (match[2]) tokens.push({ kind: ")" });
     else if (match[3]) tokens.push({ kind: "and" });
     else if (match[4]) tokens.push({ kind: "or" });
+    else if (match[7]) tokens.push({ kind: "course", code: match[7] });
     else tokens.push({ kind: "course", code: `${match[5]}${match[6]}` });
   }
   // Anything we couldn't read means we'd show it wrong; give up instead.
@@ -104,7 +106,8 @@ export function parseRequirement({ code, descr }: CatalogRequirement): Requireme
   if (!tree) return null;
   const leaves = courses(tree);
   const found = names(descr.trim(), leaves.length);
-  if (found) leaves.forEach((leaf, i) => (leaf.name = titleName(found[i])));
+  // Requirement codes come back as their own name ("INGL4"); leave those without one.
+  if (found) leaves.forEach((leaf, i) => found[i] !== leaf.code && (leaf.name = titleName(found[i])));
   return tree;
 }
 
@@ -115,10 +118,22 @@ export function parseRequirements(list: CatalogRequirement[]): Requirement | nul
   return trees.length === 1 ? trees[0] : { kind: "all", items: trees as Requirement[] };
 }
 
-/** "CÁLCULO DIFERENCIAL (HONORES)" -> "Cálculo diferencial (honores)". */
+/** "CÁLCULO DIFERENCIAL (HONORES)" -> "Cálculo diferencial (honores)"; "FÍSICA II" keeps its II. */
 function titleName(name: string): string {
-  const lower = name.toLowerCase().replace(/\s+/g, " ").trim();
+  const lower = name
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b(ii|iii|iv|vi|vii|viii|ix)\b/g, (n) => n.toUpperCase());
   return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+/** A short line for the folded view: "3 opciones", "Uno de 3 cursos", "5 requisitos". */
+export function requirementSummary(r: Requirement): string {
+  if (r.kind === "course") return r.name ? `${r.code} · ${r.name}` : r.code;
+  const n = r.items.length;
+  if (r.kind === "all") return `${n} requisitos`;
+  return r.items.every((x) => x.kind === "course") ? `Uno de ${n} cursos` : `${n} opciones`;
 }
 
 // The catalog's restriction types, as students know them.
