@@ -43,7 +43,7 @@ export function ProgramSeats({
         {groups.map((q, i) => (
           <div
             key={q.code}
-            className={cn("relative h-full", i > 0 && "border-l-2 border-surface", q === mine ? "bg-accent-soft" : "bg-border")}
+            className={cn("relative h-full", i > 0 && "border-l-2 border-surface", q === mine ? "bg-accent/45" : "bg-border")}
             style={{ width: `${(q.max / total) * 100}%` }}
           >
             {/* The taken seats fill the group from the left. */}
@@ -71,7 +71,7 @@ export function ProgramSeats({
               key={q.code}
               className={cn(
                 "grid grid-cols-[0.5rem_minmax(0,1fr)_3.75rem_6.25rem] items-center gap-x-2.5 rounded-lg px-2 py-1 text-xs",
-                q === mine && "bg-accent-soft",
+                q === mine && "bg-accent-soft ring-1 ring-accent/40",
               )}
             >
               <span className={cn("size-2 rounded-full", q === mine ? "bg-accent" : "bg-fg-muted/60")} aria-hidden="true" />
