@@ -18,6 +18,7 @@ import {
 import type { Pins } from "@/lib/pins";
 import { formatTerm } from "@/lib/terms";
 import type { Profile } from "@/lib/reservations";
+import { Prerequisites } from "./Prerequisites";
 import { ProgramSeats } from "./ProgramSeats";
 import { ClosedChip, ProfessorLinks, SeatMeter, SectionNotes } from "./SectionRow";
 import type { SelectedEventInfo } from "./usePlanner";
@@ -121,6 +122,8 @@ export function DetailsDrawer({
             </div>
             <ProgramSeats section={section} profile={profile} />
           </div>
+
+          <Prerequisites section={section} />
 
           {section.notes && (
             <div className="space-y-1.5">
