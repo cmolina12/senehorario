@@ -11,11 +11,11 @@ const listJoin = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")} y ${items.at(-1)}` : (items[0] ?? "");
 
 /** A value over a small label, the one style every column of the card uses. */
-function Column({ value, label }: { value: React.ReactNode; label: string }) {
+function Column({ value, label, wrap = false }: { value: React.ReactNode; label: string; wrap?: boolean }) {
   return (
     <p className="flex flex-col leading-tight">
       <span className="text-sm font-semibold whitespace-nowrap text-fg">{value}</span>
-      <span className="mt-0.5 text-xs whitespace-nowrap text-fg-muted">{label}</span>
+      <span className={cn("mt-0.5 text-xs text-fg-muted", !wrap && "whitespace-nowrap")}>{label}</span>
     </p>
   );
 }
@@ -26,12 +26,14 @@ function Column({ value, label }: { value: React.ReactNode; label: string }) {
  * each as a value over a small label. Notes (warnings first) go underneath as
  * small footnotes.
  */
+// The card lays itself out by its own width (a container query): next to the sidebar it can be
+// narrow even on a wide screen.
 export function OptionInsights({ highlights, optionIndex, summary }: Props) {
   if (!summary || (summary.stats.length === 0 && summary.notes.length === 0)) return null;
   const [firstWin, ...otherWins] = highlights.find((h) => h.index === optionIndex)?.labels ?? [];
   return (
     <section
-      className="rounded-2xl border border-border bg-surface px-4 py-3 shadow-card sm:px-5"
+      className="@container rounded-2xl border border-border bg-surface px-4 py-3 shadow-card sm:px-5"
       aria-label={`Resumen de la opción ${optionIndex + 1}`}
     >
       <div className="flex flex-wrap gap-y-3">
@@ -44,8 +46,9 @@ export function OptionInsights({ highlights, optionIndex, summary }: Props) {
             ))}
           </div>
         )}
+        {/* Beside the numbers only when the card is wide enough; otherwise on its own line, no divider. */}
         {firstWin && (
-          <div className="w-full sm:ml-5 sm:w-auto sm:border-l sm:border-border sm:pl-5">
+          <div className="w-full @3xl:ml-5 @3xl:w-auto @3xl:min-w-0 @3xl:flex-1 @3xl:border-l @3xl:border-border @3xl:pl-5">
             <Column
               value={
                 <>
@@ -54,6 +57,7 @@ export function OptionInsights({ highlights, optionIndex, summary }: Props) {
                 </>
               }
               label={otherWins.length > 0 ? `también ${listJoin(otherWins.map((w) => w.toLowerCase()))}` : "entre tus opciones"}
+              wrap
             />
           </div>
         )}
