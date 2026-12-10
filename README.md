@@ -32,7 +32,7 @@
 | 🗓️ **Todas las combinaciones** | Cada horario posible sin choques en un calendario semanal, con las secciones 8A/8B combinadas. Al cambiar de opción solo se animan las clases que cambian. |
 | 📌 **Fija una sección** | Elige exactamente la sección que quieres de un curso (desde Mis cursos o al tocar una clase en el calendario) y el resto de tu horario sigue variando. |
 | 🎯 **Grupos «elige uno»** | Agrupa electivas o CBUs y cada horario incluye exactamente uno de ellos. |
-| ✨ **CBUs que encajan** | Los CBUs que caben en los huecos de la opción en pantalla, filtrados por tipo y área. |
+| ✨ **Cursos que encajan** | Los CBUs, cursos Tipo E, Epsilon, en inglés o de un departamento que caben en los huecos de la opción en pantalla, con filtros de créditos, horario, día libre y sede. |
 | ⚙️ **Preferencias** | Ordena por menos huecos, menos días, entrada más tarde, salida más temprano o más cupos libres. Evita clases antes o después de cierta hora, deja días libres y bloquea tiempo para almorzar, trabajar o hacer deporte. |
 | 📋 **NRCs para Banner** | Copia un NRC o la lista completa de la opción. |
 | 🔗 **Comparte y exporta** | Links que abren el plan con datos actualizados en cualquier dispositivo, y exportación `.ics` para Google Calendar, Apple Calendar u Outlook. |
@@ -52,7 +52,7 @@ flowchart LR
     C -->|link o .ics| F["Compartir /<br>calendario"]
 ```
 
-- **La oferta siempre está en vivo.** Dos rutas de API (`/api/courses`, `/api/courses/cbu`) consultan el catálogo público de Uniandes. Solo el conteo de CBUs de la página de inicio se guarda en caché (6 horas).
+- **La oferta siempre está en vivo.** Tres rutas de API (`/api/courses`, `/api/courses/cbu`, `/api/courses/fit`) consultan el catálogo público de Uniandes. Solo el conteo de CBUs de la página de inicio (6 horas) y las listas de «Encajan» por atributo o departamento (5 minutos) se guardan en caché.
 - **Los horarios se generan en el navegador** (backtracking con un espacio por curso o por grupo «elige uno»), así que cada cambio es instantáneo. El límite es de 2.000 combinaciones para que la página siga respondiendo.
 
 > [!TIP]
@@ -94,11 +94,12 @@ src/
     novedades/page.tsx        página de novedades
     api/courses/route.ts      GET /api/courses?q=&professor=   (búsqueda en la oferta)
     api/courses/cbu/route.ts  GET /api/courses/cbu             (todos los CBUs)
+    api/courses/fit/route.ts  GET /api/courses/fit?attr=|department=  (cursos para «Encajan»)
     opengraph-image.tsx       imagen de vista previa de links
     brand/[theme]/route.tsx   banner del README a 2× (/brand/light, /brand/dark)
     sitemap.ts, robots.ts
   components/
-    planner/                  interfaz del planificador: búsqueda, cursos, CBUs, calendario,
+    planner/                  interfaz del planificador: búsqueda, cursos, encajan, calendario,
                               agenda, detalles, preferencias, NRCs, compartir, planes
       usePlanner.ts           estado de la selección, generación, revisión, persistencia
     landing/HeroDemo.tsx      el mini planificador animado de la página de inicio

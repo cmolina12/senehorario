@@ -51,6 +51,10 @@ export interface ApiCourse {
 interface FetchOptions {
   /** Cache the catalog response for this many seconds instead of always fetching. */
   revalidate?: number;
+  /** Only sections with this attribute code, e.g. "ECUR" (Tipo E). */
+  attrs?: string;
+  /** Only courses with this department code, e.g. "IIND". */
+  prefix?: string;
   timeoutMs?: number;
 }
 
@@ -58,16 +62,16 @@ async function fetchRaw(
   nameInput: string,
   profesorName: string,
   limit: number,
-  { revalidate, timeoutMs }: FetchOptions = {},
+  { revalidate, timeoutMs, attrs = "", prefix = "" }: FetchOptions = {},
 ): Promise<ApiCourse[]> {
   const params = new URLSearchParams({
     term: "",
     ptrm: "",
-    prefix: "",
+    prefix,
     attr: "",
     nameInput,
     campus: "",
-    attrs: "",
+    attrs,
     timeStart: "",
     offset: "0",
     limit: String(limit),
@@ -126,6 +130,17 @@ export async function searchCourses(query: string, professor = ""): Promise<Sear
 export async function getCBUCourses(): Promise<Course[]> {
   const raw = await fetchRaw("CB", "", MAX_ROWS);
   return mapToDomain(raw).filter((c) => c.code.startsWith("CBU"));
+}
+
+/**
+ * Every course with an attribute (Tipo E, Epsilon, English…) or from one
+ * department, for "Encajan". Seats only need to be roughly current there,
+ * so responses are cached for a few minutes.
+ */
+export async function getCoursesBy(filter: { attr: string } | { department: string }): Promise<SearchResult> {
+  const options = "attr" in filter ? { attrs: filter.attr } : { prefix: filter.department };
+  const raw = await fetchRaw("", "", MAX_ROWS, { ...options, revalidate: 5 * 60 });
+  return { courses: mapToDomain(raw), truncated: raw.length >= MAX_ROWS };
 }
 
 /**

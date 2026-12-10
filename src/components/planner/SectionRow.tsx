@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { Chip } from "@/components/ui";
 import {
-  cbuAttrLabel,
+  attrLabel,
   cicloLabel,
   cn,
   dayLabel,
@@ -172,7 +172,7 @@ export function SectionRow({ section, selected, onToggle, showAttrs }: Props) {
           <div className="flex flex-wrap gap-1">
             {section.attrs.filter((attr) => !(delivery && attr === "VIRT")).map((attr) => (
               <Chip key={attr} className="bg-primary/10 text-fg dark:bg-primary-light/40">
-                {cbuAttrLabel(attr)}
+                {attrLabel(attr)}
               </Chip>
             ))}
           </div>

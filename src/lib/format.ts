@@ -145,7 +145,7 @@ export function titleCase(text: string): string {
   });
 }
 
-export const CBU_ATTR_FILTERS = [
+export const ATTR_LABELS = [
   { code: "ECUR", label: "Tipo E" },
   { code: "EPSI", label: "Epsilon" },
   { code: "INGL", label: "Inglés" },
@@ -158,8 +158,8 @@ export const CBU_AREA_FILTERS = [
   { value: "T", label: "Ciencia y Tecnología" },
 ];
 
-export function cbuAttrLabel(attr: string): string {
-  return CBU_ATTR_FILTERS.find((f) => f.code === attr)?.label ?? attr;
+export function attrLabel(attr: string): string {
+  return ATTR_LABELS.find((f) => f.code === attr)?.label ?? attr;
 }
 
 export type SeatLevel = "available" | "low" | "full";

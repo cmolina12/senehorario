@@ -17,6 +17,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   // ---- diciembre 2026 ----
   {
     date: "2026-12",
+    tag: "Nuevo",
+    text: "La pestaña CBUs ahora se llama Encajan y busca más allá de los CBUs: cursos Tipo E, Epsilon, en inglés o de cualquier departamento que caben en los huecos de tu opción. Además, en Buscar y en Encajan puedes filtrar por créditos, mañana o tarde, un día sin clase y sede.",
+  },
+  {
+    date: "2026-12",
     tag: "Corrección",
     text: "En el celular, los botones de arriba del planificador ya no se montan uno encima de otro. Y en el calendario, cuando una clase 8A y una 8B van a la misma hora, la hora ya no se corta.",
   },
