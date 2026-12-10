@@ -1,6 +1,7 @@
 // Browser-side client for this app's own API routes.
 
 import type { FitSource } from "./fit-sources";
+import { OTHER_PROGRAMS, type ProgramQuota } from "./reservations";
 import type { Course } from "./types";
 
 async function get(url: string): Promise<Response> {
@@ -46,4 +47,46 @@ export async function getFitCourses(source: FitSource): Promise<SearchResult> {
   const params = new URLSearchParams(source.kind === "attr" ? { attr: source.code } : { department: source.code });
   const res = await get(`/api/courses/fit?${params}`);
   return { courses: (await res.json()) as Course[], truncated: res.headers.get("X-Results-Truncated") === "1" };
+}
+
+// Programs that show up in reserved seats but not in the department list
+// (GOBI, EDIR…), so Preferencias can offer them once a class shows them.
+const seenPrograms = new Map<string, string>();
+
+/** Program codes and names seen in reserved seats this session. */
+export const programsSeen = (): { code: string; name: string }[] =>
+  [...seenPrograms].map(([code, name]) => ({ code, name }));
+
+// Reserved seats move during registration: reuse an answer for a couple of
+// minutes, so reopening a class or flipping options doesn't refetch it.
+const RESERVATIONS_TTL = 2 * 60 * 1000;
+const reservations = new Map<string, { at: number; request: Promise<ProgramQuota[]> }>();
+
+/** How a section splits its seats between programs; [] when it reserves none. */
+export function getReservations(term: string, nrc: string): Promise<ProgramQuota[]> {
+  const key = `${term}-${nrc}`;
+  const cached = reservations.get(key);
+  if (cached && Date.now() - cached.at < RESERVATIONS_TTL) return cached.request;
+  const request = get(`/api/reservations?${new URLSearchParams({ term, nrc })}`)
+    .then((res) => res.json() as Promise<ProgramQuota[]>)
+    .then((quotas) => {
+      for (const q of quotas) if (q.code !== OTHER_PROGRAMS) seenPrograms.set(q.code, q.name);
+      return quotas;
+    });
+  reservations.set(key, { at: Date.now(), request });
+  request.catch(() => reservations.delete(key));
+  return request;
+}
+
+const departments = new Map<string, Promise<{ code: string; name: string }[]>>();
+
+/** Department names for the picker; kept for the session. */
+export function getDepartments(term: string): Promise<{ code: string; name: string }[]> {
+  let request = departments.get(term);
+  if (!request) {
+    request = get(`/api/departments?term=${term}`).then((res) => res.json() as Promise<{ code: string; name: string }[]>);
+    departments.set(term, request);
+    request.catch(() => departments.delete(term));
+  }
+  return request;
 }

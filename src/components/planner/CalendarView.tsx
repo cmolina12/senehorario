@@ -18,6 +18,7 @@ import { OptionInsights } from "./OptionInsights";
 import { PreferencesPanel } from "./PreferencesPanel";
 import { SharePanel } from "./SharePanel";
 import type { PlanNotice, SelectedEventInfo } from "./usePlanner";
+import type { ProfileState } from "./useProfile";
 
 // FullCalendar measures the DOM, so render it only in the browser.
 const ScheduleCalendar = dynamic(() => import("./ScheduleCalendar"), { ssr: false });
@@ -50,6 +51,7 @@ interface Props {
   highlights: Highlight[];
   /** What the option on screen is like. */
   summary: OptionSummary | null;
+  profile: ProfileState;
 }
 
 export function CalendarView({
@@ -76,6 +78,7 @@ export function CalendarView({
   onPreferencesChange,
   highlights,
   summary,
+  profile,
 }: Props) {
   const { rendered: shownNotice, closing: noticeClosing } = usePresence(notice);
   return (
@@ -105,7 +108,12 @@ export function CalendarView({
 
         {courseCount > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <PreferencesPanel value={preferences} onChange={onPreferencesChange} />
+            <PreferencesPanel
+              value={preferences}
+              onChange={onPreferencesChange}
+              profile={profile}
+              term={term}
+            />
             {schedule && <NrcList schedule={schedule} optionNumber={optionIndex + 1} courseOrder={courseOrder} />}
             {schedule && shareQuery && term && (
               <SharePanel
