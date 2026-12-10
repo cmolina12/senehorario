@@ -47,7 +47,7 @@ export function ProgramSeats({
   const groups = quotas.filter((q) => q.max > 0).sort((a, b) => order(a) - order(b));
   const total = groups.reduce((n, q) => n + q.max, 0) || 1;
   const ownGroups = groups.filter((q) => q.code !== OTHER_PROGRAMS && isMyProgram(q.code, profile));
-  const columns = "grid-cols-[0.5rem_minmax(0,1fr)_4.5rem]";
+  const columns = "grid-cols-[0.5rem_minmax(0,1fr)_4.25rem]";
 
   return (
     <div className="space-y-2 pt-1">
@@ -81,7 +81,8 @@ export function ProgramSeats({
               key={quotaKey(q)}
               className={cn(
                 // pr-1 lets the buttons line up with the edge of the highlighted row.
-                "grid items-center gap-x-2.5 rounded-lg py-1 pr-1 pl-2 text-sm",
+                // A table inside the section: one step below the main figures.
+                "grid items-center gap-x-2.5 rounded-lg py-1 pr-1 pl-2 text-[0.8125rem]",
                 columns,
                 q === mine && "bg-accent-soft ring-1 ring-accent/40",
               )}

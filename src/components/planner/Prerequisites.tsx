@@ -59,7 +59,7 @@ function Body({ details }: { details: api.CourseDetails }) {
       {foldable ? (
         <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="w-full text-left">
           <Row label="Prerrequisitos">
-            <span className="flex items-baseline gap-2">
+            <span className="flex items-baseline justify-between gap-2">
               <span className="truncate">{tree ? requirementSummary(tree) : "Ver en la oferta"}</span>
               <i className={cn("bi bi-chevron-down text-xs text-fg-muted transition-transform", open && "rotate-180")} aria-hidden="true"></i>
             </span>
@@ -67,7 +67,7 @@ function Body({ details }: { details: api.CourseDetails }) {
         </button>
       ) : (
         <Row label="Prerrequisitos">
-          <span className="text-fg-muted">Ninguno en la oferta</span>
+          <span className="text-fg-secondary">Ninguno en la oferta</span>
         </Row>
       )}
       {listed.length === 0 || !open ? null : tree ? (
@@ -191,12 +191,12 @@ function sentence(text: string): string {
 /** Codes without a course number are exams or language levels, not classes. */
 const requirementKind = (code: string) => (/\d{4}/.test(code) ? "" : "Requisito o examen");
 
-/** Label on the left, value on the right, like the rest of the details. */
+/** Label above, value below, like the grid at the top of the details. */
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 text-sm">
-      <span className="shrink-0 text-xs text-fg-muted">{label}</span>
-      <span className="min-w-0 text-right text-fg">{children}</span>
+    <div>
+      <p className="text-xs text-fg-muted">{label}</p>
+      <div className="text-sm text-fg">{children}</div>
     </div>
   );
 }
