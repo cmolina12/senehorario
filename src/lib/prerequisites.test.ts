@@ -70,6 +70,37 @@ describe("parseRequirement", () => {
     expect(r?.kind === "all" && r.items.every((x) => x.kind === "course" && !x.name)).toBe(true);
   });
 
+  it("pairs names that contain Y or O themselves, using the expression's structure", () => {
+    // ECON3222 for 2027-10.
+    const r = parseRequirement({
+      code: "(ECON 2211 O ECON 2221) Y (MATE 2509 O IIND 2107) Y MATE 2711",
+      descr: "(INTRODUCCIÓN MACRO CON TALLER O INTRODUCCIÓN A LA MACRO) Y (ESTADÍSTICA (ECONOMÍA) O PROBABILIDAD Y ESTADÍSTICA II) Y MÉTODOS MATEM. PARA ECONO.",
+    });
+    const named = (x: Requirement): string[] => (x.kind === "course" ? [`${x.code} ${x.name}`] : x.items.flatMap(named));
+    expect(named(r!)).toEqual([
+      "ECON2211 Introducción macro con taller",
+      "ECON2221 Introducción a la macro",
+      "MATE2509 Estadística (economía)",
+      "IIND2107 Probabilidad y estadística II",
+      "MATE2711 Métodos matem. para econo.",
+    ]);
+  });
+
+  it("leaves names out when the description could be read two ways", () => {
+    const r = parseRequirement({ code: "BIOL 1300 Y BIOL 2205", descr: "PRÁCTICAS Y LAB Y BIOLOGÍA" });
+    expect(r?.kind === "all" && r.items.every((x) => x.kind === "course" && !x.name)).toBe(true);
+  });
+
+  it("reads starred codes and old three-digit course numbers", () => {
+    const r = parseRequirement({ code: "DERE 303 O DERE 3801 O FISI 3515* O LENG 1156*", descr: "" });
+    expect(r?.kind === "any" && r.items.map((x) => x.kind === "course" && [x.code, !!x.starred])).toEqual([
+      ["DERE303", false],
+      ["DERE3801", false],
+      ["FISI3515", true],
+      ["LENG1156", true],
+    ]);
+  });
+
   it("gives up on anything it can't read", () => {
     expect(parseRequirement({ code: "MATE 1203 O", descr: "" })).toBeNull();
     expect(parseRequirement({ code: "(MATE 1203", descr: "" })).toBeNull();
