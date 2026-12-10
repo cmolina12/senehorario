@@ -257,12 +257,14 @@ export function PreferencesPanel({
               {myPrograms.map((p) => (
                 <span key={p.code} className="inline-flex h-7 items-center gap-1 rounded-full bg-accent-soft pr-1 pl-3 text-xs font-semibold">
                   {p.name}
-                  <IconButton
-                    icon="bi-x"
-                    label={`Quitar ${p.name}`}
-                    className="size-6 text-sm hover:text-danger"
+                  <button
+                    type="button"
+                    aria-label={`Quitar ${p.name}`}
                     onClick={() => onToggleProgram(p)}
-                  />
+                    className="grid size-5 place-items-center rounded-full text-fg-muted transition hover:bg-fg/10 hover:text-fg"
+                  >
+                    <i className="bi bi-x text-sm leading-none" aria-hidden="true"></i>
+                  </button>
                 </span>
               ))}
             </div>

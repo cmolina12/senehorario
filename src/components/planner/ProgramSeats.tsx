@@ -1,6 +1,6 @@
 "use client";
 
-import { cn, plural } from "@/lib/format";
+import { cn } from "@/lib/format";
 import { OTHER_PROGRAMS, programName, quotaForMe, type MyProgram } from "@/lib/reservations";
 import { sectionKey, type Section } from "@/lib/types";
 import { useReservations } from "./useReservations";
@@ -56,25 +56,40 @@ export function ProgramSeats({
       </div>
 
       <ul className="space-y-1">
+        <li className="grid grid-cols-[0.5rem_minmax(0,1fr)_3.75rem_6.25rem] gap-x-2.5 px-2 text-2xs text-fg-muted" aria-hidden="true">
+          <span />
+          <span>Programa</span>
+          <span className="text-right">Libres</span>
+          <span />
+        </li>
         {groups.map((q) => {
           const isOther = q.code === OTHER_PROGRAMS;
           const isMarked = myPrograms.some((p) => p.code === q.code);
           return (
-            <li key={q.code} className={cn("flex items-center gap-2 rounded-lg px-2 py-1 text-xs", q === mine && "bg-accent-soft")}>
-              <span className={cn("size-2 shrink-0 rounded-full", q === mine ? "bg-accent" : "bg-fg-muted/60")} aria-hidden="true" />
-              <span className={cn("min-w-0 flex-1 truncate", q === mine ? "font-semibold text-fg" : "text-fg-secondary")}>
+            // Fixed columns keep counts and buttons lined up from row to row.
+            <li
+              key={q.code}
+              className={cn(
+                "grid grid-cols-[0.5rem_minmax(0,1fr)_3.75rem_6.25rem] items-center gap-x-2.5 rounded-lg px-2 py-1 text-xs",
+                q === mine && "bg-accent-soft",
+              )}
+            >
+              <span className={cn("size-2 rounded-full", q === mine ? "bg-accent" : "bg-fg-muted/60")} aria-hidden="true" />
+              <span className={cn("truncate", q === mine ? "font-semibold text-fg" : "text-fg-secondary")} title={programName(q.name)}>
                 {programName(q.name)}
               </span>
-              <span className="shrink-0 text-fg-secondary tabular-nums">
-                {q.available} de {q.max} {plural(q.max, "libre", "libres")}
+              <span className="text-right text-fg-secondary tabular-nums" aria-label={`${q.available} de ${q.max} cupos libres`}>
+                {q.available} de {q.max}
               </span>
-              {!isOther && (
+              {isOther ? (
+                <span aria-hidden="true" />
+              ) : (
                 <button
                   type="button"
                   aria-pressed={isMarked}
                   onClick={() => onToggleProgram({ code: q.code, name: programName(q.name) })}
                   className={cn(
-                    "shrink-0 rounded-full px-2 py-0.5 text-2xs font-semibold transition",
+                    "w-full rounded-full py-0.5 text-center text-2xs font-semibold transition",
                     isMarked ? "bg-accent text-on-accent" : "text-fg-muted ring-1 ring-border hover:text-fg hover:ring-border-strong",
                   )}
                 >
