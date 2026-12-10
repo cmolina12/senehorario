@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconButton, Popover } from "@/components/ui";
 import { cn, dayLabel, dayName, WEEK_DAYS } from "@/lib/format";
 import {
@@ -275,13 +275,27 @@ function ProfileSection({ profile: { profile, update, toggleProgram }, term }: {
       .catch(() => {});
   }, [term]);
 
-  const typed = query.trim().toLowerCase();
+  const typed = fold(query.trim());
+  // Codes first ("isi" -> ISIS), then names that start a word, then any name match.
+  const rank = (d: { code: string; name: string }) => {
+    const name = fold(d.name);
+    if (d.code.toLowerCase().startsWith(typed)) return 0;
+    if (name.split(/[\s.]+/).some((w) => w.startsWith(typed))) return 1;
+    return name.includes(typed) ? 2 : 3;
+  };
   const matches = typed
     ? departments
-        .filter((d) => !profile.programs.some((p) => p.code === d.code))
-        .filter((d) => d.code.toLowerCase().startsWith(typed) || fold(d.name).includes(fold(typed)))
+        .filter((d) => !profile.programs.some((p) => p.code === d.code) && rank(d) < 3)
+        .sort((a, b) => rank(a) - rank(b))
         .slice(0, 5)
     : [];
+  // The section sits at the end of a scrolling panel: bring the results into view.
+  const results = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    // A block, not an expression: newer browsers return a promise from scrollIntoView,
+    // and React would take it for a cleanup function.
+    results.current?.scrollIntoView({ block: "nearest" });
+  }, [matches.length]);
   const full = profile.programs.length >= MAX_MY_PROGRAMS;
 
   return (
@@ -341,7 +355,7 @@ function ProfileSection({ profile: { profile, update, toggleProgram }, term }: {
             className="h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-sm placeholder:text-fg-muted focus:border-accent focus:outline-none"
           />
           {matches.length > 0 && (
-            <ul className="mt-1 divide-y divide-border rounded-lg border border-border">
+            <ul ref={results} className="mt-1.5 divide-y divide-border overflow-hidden rounded-xl border border-border">
               {matches.map((d) => (
                 <li key={d.code}>
                   <button
@@ -350,9 +364,9 @@ function ProfileSection({ profile: { profile, update, toggleProgram }, term }: {
                       toggleProgram(d);
                       setQuery("");
                     }}
-                    className="flex w-full items-baseline gap-2.5 px-2.5 py-1.5 text-left text-xs transition hover:bg-surface-hover"
+                    className="flex w-full items-baseline gap-3 px-3 py-2 text-left text-sm transition hover:bg-surface-hover"
                   >
-                    <span className="w-11 shrink-0 font-semibold">{d.code}</span>
+                    <span className="w-12 shrink-0 font-semibold">{d.code}</span>
                     <span className="min-w-0 truncate text-fg-secondary">{d.name}</span>
                   </button>
                 </li>
