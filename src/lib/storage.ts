@@ -6,6 +6,7 @@
 import { toGroups } from "./groups";
 import { toPins, type Pins } from "./pins";
 import { toPreferences, type Preferences } from "./preferences";
+import { toMyPrograms, type MyProgram } from "./reservations";
 import { toSearchFilters, type SearchFilters } from "./search-filters";
 import { sectionKey, type SelectedMeta, type SelectedSections } from "./types";
 
@@ -14,6 +15,7 @@ const PLANS_KEY = "savedPlans";
 const PREFERENCES_KEY = "schedulePreferences";
 const SEARCH_FILTERS_KEY = "searchFilters";
 const ACTIVE_PLAN_KEY = "activePlan";
+const MY_PROGRAMS_KEY = "myPrograms";
 
 export interface PlanSnapshot {
   selectedSectionsByCourse: SelectedSections;
@@ -129,6 +131,9 @@ export function planSignature(snapshot: PlanSnapshot): string {
 
 export const loadPreferences = (): Preferences => toPreferences(read(PREFERENCES_KEY));
 export const savePreferences = (prefs: Preferences) => write(PREFERENCES_KEY, prefs);
+
+export const loadMyPrograms = (): MyProgram[] => toMyPrograms(read(MY_PROGRAMS_KEY));
+export const saveMyPrograms = (programs: MyProgram[]) => write(MY_PROGRAMS_KEY, programs);
 
 export const loadSearchFilters = (): SearchFilters => toSearchFilters(read(SEARCH_FILTERS_KEY));
 export const saveSearchFilters = (filters: SearchFilters) => write(SEARCH_FILTERS_KEY, filters);

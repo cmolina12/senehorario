@@ -12,6 +12,7 @@ import type { Preferences } from "@/lib/preferences";
 import { MAX_SCHEDULES } from "@/lib/scheduler";
 import { formatTerm } from "@/lib/terms";
 import type { ScheduledSection } from "@/lib/types";
+import type { MyProgram } from "@/lib/reservations";
 import { AgendaView } from "./AgendaView";
 import { NrcList } from "./NrcList";
 import { OptionInsights } from "./OptionInsights";
@@ -50,6 +51,8 @@ interface Props {
   highlights: Highlight[];
   /** What the option on screen is like. */
   summary: OptionSummary | null;
+  myPrograms: MyProgram[];
+  onToggleProgram: (program: MyProgram) => void;
 }
 
 export function CalendarView({
@@ -76,6 +79,8 @@ export function CalendarView({
   onPreferencesChange,
   highlights,
   summary,
+  myPrograms,
+  onToggleProgram,
 }: Props) {
   const { rendered: shownNotice, closing: noticeClosing } = usePresence(notice);
   return (
@@ -105,7 +110,12 @@ export function CalendarView({
 
         {courseCount > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <PreferencesPanel value={preferences} onChange={onPreferencesChange} />
+            <PreferencesPanel
+              value={preferences}
+              onChange={onPreferencesChange}
+              myPrograms={myPrograms}
+              onToggleProgram={onToggleProgram}
+            />
             {schedule && <NrcList schedule={schedule} optionNumber={optionIndex + 1} courseOrder={courseOrder} />}
             {schedule && shareQuery && term && (
               <SharePanel

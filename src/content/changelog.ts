@@ -18,6 +18,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12",
     tag: "Nuevo",
+    text: "Cuando una clase reserva cupos por programa, sus detalles muestran cuántos quedan para cada uno y cuántos para otros programas. Marca el tuyo y el resumen de la opción te avisará si se están acabando los cupos que de verdad puedes usar. En Encajan, los departamentos ahora aparecen con su nombre y los puedes buscar por él.",
+  },
+  {
+    date: "2026-12",
+    tag: "Nuevo",
     text: "La pestaña CBUs ahora se llama Encajan y busca más allá de los CBUs: cursos Tipo E, Epsilon, en inglés o de cualquier departamento que caben en los huecos de tu opción. Además, en Buscar y en Encajan puedes filtrar por créditos, mañana o tarde, un día sin clase y sede.",
   },
   {

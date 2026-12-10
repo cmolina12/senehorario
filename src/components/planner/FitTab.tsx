@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CardSkeletons, EmptyState } from "@/components/ui";
+import * as api from "@/lib/api";
 import { DEPARTMENTS, FIT_ATTRS, fitSourceLabel, type FitSource } from "@/lib/fit-sources";
 import { CBU_AREA_FILTERS, cn, plural } from "@/lib/format";
+import { programName } from "@/lib/reservations";
 import { filterCourses, hasActiveFilters, NO_FILTERS, type SearchFilters } from "@/lib/search-filters";
 import { coursesInTerm } from "@/lib/terms";
 import type { Course, ScheduledSection, Section } from "@/lib/types";
@@ -126,6 +128,7 @@ export function FitTab({
 
         {pickingDepartment && (
           <DepartmentPicker
+            term={term}
             current={source.kind === "department" ? source.code : ""}
             onPick={(code) => choose({ kind: "department", code })}
             onClose={() => setPickingDepartment(false)}
@@ -233,19 +236,22 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
 }
 
 /**
- * Every department code as a grid, narrowed as you type. Enter picks the first
- * match, or the typed code itself when it isn't in the list yet.
+ * Every department with its name, narrowed by code or name as you type. Enter
+ * picks the first match, or the typed code itself when it isn't listed yet.
  */
 function DepartmentPicker({
+  term,
   current,
   onPick,
   onClose,
 }: {
+  term: string | null;
   current: string;
   onPick: (code: string) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const [names, setNames] = useState<Record<string, string>>({});
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -254,16 +260,30 @@ function DepartmentPicker({
     const selected = list.current?.querySelector<HTMLElement>("[aria-selected=true]");
     if (list.current && selected) list.current.scrollTop = selected.offsetTop - 4;
   }, []);
+  // Names come from the catalog; until they arrive (or if they don't) codes alone still work.
+  useEffect(() => {
+    if (!term) return;
+    api
+      .getDepartments(term)
+      .then((list) => setNames(Object.fromEntries(list.map((d) => [d.code, programName(d.name)]))))
+      .catch(() => {});
+  }, [term]);
 
-  const typed = query.trim().toUpperCase();
-  // Codes that start with what was typed come first: "IN" -> INTL before AFIN.
-  const matches = [
-    ...DEPARTMENTS.filter((d) => d.startsWith(typed)),
-    ...DEPARTMENTS.filter((d) => !d.startsWith(typed) && d.includes(typed)),
-  ];
+  const codes = [...new Set([...DEPARTMENTS, ...Object.keys(names)])].sort();
+  const typed = fold(query);
+  const code = query.trim().toUpperCase();
+  // Code matches first ("IN" -> INTL before AFIN), then names ("sistemas" -> ISIS).
+  const rank = (d: string) => {
+    const name = fold(names[d] ?? "");
+    if (d.startsWith(code)) return 0;
+    if (name.split(" ").some((w) => w.startsWith(typed))) return 1;
+    if (d.includes(code) || name.includes(typed)) return 2;
+    return 3;
+  };
+  const matches = typed ? codes.filter((d) => rank(d) < 3).sort((a, b) => rank(a) - rank(b)) : codes;
   const pick = () => {
     if (matches.length > 0) onPick(matches[0]);
-    else if (/^[A-Z]{3,5}$/.test(typed)) onPick(typed);
+    else if (/^[A-Z]{3,5}$/.test(code)) onPick(code);
   };
 
   return (
@@ -274,10 +294,8 @@ function DepartmentPicker({
           ref={input}
           type="text"
           enterKeyHint="go"
-          autoCapitalize="characters"
           autoComplete="off"
-          maxLength={5}
-          placeholder="Busca un código, por ejemplo IIND"
+          placeholder="Código o nombre, por ejemplo IIND o sistemas"
           aria-label="Buscar departamento"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -287,37 +305,42 @@ function DepartmentPicker({
               pick();
             } else if (e.key === "Escape") onClose();
           }}
-          className="h-9 w-full rounded-lg border border-border bg-surface pr-3 pl-8 text-sm text-fg uppercase placeholder:text-fg-muted placeholder:normal-case transition focus:border-accent focus:ring-3 focus:ring-accent/25 focus:outline-none"
+          className="h-9 w-full rounded-lg border border-border bg-surface pr-3 pl-8 text-sm text-fg placeholder:text-fg-muted transition focus:border-accent focus:ring-3 focus:ring-accent/25 focus:outline-none"
         />
       </div>
       {matches.length > 0 ? (
-        <div
-          ref={list}
-          className="scrollbar-thin relative grid max-h-44 grid-cols-4 gap-1 overflow-y-auto sm:grid-cols-5"
-          role="listbox"
-          aria-label="Departamentos"
-        >
-          {matches.map((code) => (
+        <div ref={list} className="scrollbar-thin relative max-h-56 overflow-y-auto" role="listbox" aria-label="Departamentos">
+          {matches.map((d) => (
             <button
-              key={code}
+              key={d}
               type="button"
               role="option"
-              aria-selected={code === current}
-              onClick={() => onPick(code)}
+              aria-selected={d === current}
+              onClick={() => onPick(d)}
               className={cn(
-                "rounded-md px-2 py-1.5 text-xs font-semibold transition",
-                code === current ? "bg-accent text-on-accent" : "text-fg-secondary hover:bg-surface-hover hover:text-fg",
+                "flex w-full items-baseline gap-2.5 rounded-md px-2 py-1.5 text-left text-xs transition",
+                d === current ? "bg-accent text-on-accent" : "hover:bg-surface-hover",
               )}
             >
-              {code}
+              <span className={cn("w-11 shrink-0 font-semibold", d === current ? "" : "text-fg")}>{d}</span>
+              <span className={cn("min-w-0 truncate", d === current ? "" : "text-fg-secondary")}>{names[d] ?? ""}</span>
             </button>
           ))}
         </div>
       ) : (
         <p className="px-1 text-xs text-fg-muted">
-          {/^[A-Z]{3,5}$/.test(typed) ? `Presiona Enter para buscar ${typed}.` : "Ningún código coincide."}
+          {/^[A-Z]{3,5}$/.test(code) ? `Presiona Enter para buscar ${code}.` : "Ningún departamento coincide."}
         </p>
       )}
     </div>
   );
 }
+
+/** Lower case without accents, so "Ingeniería" matches "ingenieria". */
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .trim();
+

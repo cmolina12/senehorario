@@ -79,9 +79,9 @@ export default function PrivacidadPage() {
         <Section id="privacidad" title="Privacidad">
           <div className="space-y-3">
             <Item title="Tus planes se quedan en tu navegador">
-              Los cursos que agregas, tus preferencias y tus planes guardados se guardan en el almacenamiento
-              local de tu navegador (localStorage). No hay cuentas y no los guardamos en ningún servidor. Si
-              borras los datos del sitio, se borran también.
+              Los cursos que agregas, tus preferencias, los programas que marcas como tuyos y tus planes
+              guardados se guardan en el almacenamiento local de tu navegador (localStorage). No hay cuentas y no
+              los guardamos en ningún servidor. Si borras los datos del sitio, se borran también.
             </Item>
             <Item title="Lo que no recogemos">
               No te pedimos nombre, correo, código de estudiante ni tu usuario y contraseña Uniandes.

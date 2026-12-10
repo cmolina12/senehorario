@@ -6,6 +6,7 @@ import { GIVEN_NAMES } from "./given-names";
 import { NAME_FIXES } from "./professor-name-fixes";
 import { nameParts } from "./professors";
 import { firstOccurrence } from "./ics";
+import type { ProgramQuota } from "./reservations";
 import type { Course, DayOfWeek, Meeting, Section } from "./types";
 
 const API_BASE_URL =
@@ -141,6 +142,49 @@ export async function getCoursesBy(filter: { attr: string } | { department: stri
   const options = "attr" in filter ? { attrs: filter.attr } : { prefix: filter.department };
   const raw = await fetchRaw("", "", MAX_ROWS, { ...options, revalidate: 5 * 60 });
   return { courses: mapToDomain(raw), truncated: raw.length >= MAX_ROWS };
+}
+
+// The catalog's other endpoints live next to /courses.
+const API_ROOT = API_BASE_URL.replace(/\/courses\/?$/, "");
+const CATALOG_HEADERS = { "User-Agent": "Mozilla/5.0 (compatible; Senehorario)", Accept: "application/json" };
+
+async function fetchCatalog<T>(path: string, revalidate: number): Promise<T> {
+  const res = await fetch(`${API_ROOT}${path}`, { next: { revalidate }, headers: CATALOG_HEADERS });
+  if (!res.ok) throw new Error(`Uniandes API responded ${res.status}`);
+  return (await res.json()) as T;
+}
+
+interface ApiQuota {
+  cod_progra: string | null;
+  nom_program: string | null;
+  max_enrl: string | null;
+  enrl: string | null;
+  seats_avail: string | null;
+}
+
+/**
+ * How a section splits its seats between programs; empty when it reserves
+ * none. Counts move during registration, so they're cached only briefly.
+ */
+export async function getReservations(term: string, nrc: string): Promise<ProgramQuota[]> {
+  const raw = await fetchCatalog<ApiQuota[]>(`/reservations-quotas/${nrc}${term}`, 2 * 60);
+  return (Array.isArray(raw) ? raw : [])
+    .filter((q) => q.cod_progra)
+    .map((q) => ({
+      code: q.cod_progra!,
+      name: cleanTitle(q.nom_program ?? q.cod_progra!),
+      max: parseIntSafe(q.max_enrl ?? ""),
+      enrolled: parseIntSafe(q.enrl ?? ""),
+      available: Math.max(0, parseIntSafe(q.seats_avail ?? "")),
+    }));
+}
+
+/** Department codes and names ("ISIS" -> "INGENIERIA DE SISTEMAS") for a term. */
+export async function getDepartments(term: string): Promise<{ code: string; name: string }[]> {
+  const raw = await fetchCatalog<{ prefix?: string; name?: string }[]>(`/programs?term=${term}&ptrm=1`, 24 * 60 * 60);
+  return (Array.isArray(raw) ? raw : [])
+    .filter((d) => d.prefix && d.name && d.prefix !== "TEST")
+    .map((d) => ({ code: d.prefix!, name: cleanTitle(d.name!) }));
 }
 
 /**

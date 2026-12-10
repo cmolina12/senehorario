@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { optionHighlights, optionSummary } from "./highlights";
+import { optionHighlights, optionSummary, programSeatNote } from "./highlights";
 import { scheduleStats } from "./preferences";
 import type { DayOfWeek, ScheduledSection } from "./types";
 
@@ -62,5 +62,30 @@ describe("optionSummary", () => {
       { icon: "bi-people", text: "C5 sección 5 solo tiene 2 cupos", warn: true },
       { icon: "bi-1-circle", text: "3 días con una sola clase" },
     ]);
+  });
+});
+
+describe("programSeatNote", () => {
+  const a = section("1", [["MONDAY", "08:00", "09:20"]]);
+  const b = section("2", [["TUESDAY", "08:00", "09:20"]]);
+  const quota = (code: string, available: number) => ({ code, name: code, max: 10, enrolled: 10 - available, available });
+  const ECON = [{ code: "ECON", name: "Economia" }];
+
+  it("says nothing until the student marks a program", () => {
+    expect(programSeatNote([a], { "202710-1": [quota("OTRO", 1)] }, [])).toBeNull();
+  });
+
+  it("counts only the seats the student can use", () => {
+    const quotas = { "202710-1": [quota("ECON", 8), quota("OTRO", 1)], "202710-2": [quota("MEDI", 5), quota("OTRO", 2)] };
+    // Their own group in C1 has 8, but C2 only leaves 2 for everyone outside Medicina.
+    expect(programSeatNote([a, b], quotas, ECON)?.text).toBe("C2 sección 2 solo tiene 2 cupos para tu programa");
+  });
+
+  it("warns when a section takes only other programs", () => {
+    expect(programSeatNote([a], { "202710-1": [quota("MEDI", 5)] }, ECON)?.text).toBe("C1 sección 1 no recibe a tu programa");
+  });
+
+  it("stays quiet when seats are fine or the section reserves nothing", () => {
+    expect(programSeatNote([a, b], { "202710-1": [quota("ECON", 8)], "202710-2": [] }, ECON)).toBeNull();
   });
 });

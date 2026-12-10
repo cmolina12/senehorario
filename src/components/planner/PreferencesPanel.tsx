@@ -9,6 +9,7 @@ import {
   activeFilterCount,
   type Preferences,
 } from "@/lib/preferences";
+import type { MyProgram } from "@/lib/reservations";
 import type { DayOfWeek } from "@/lib/types";
 
 // Half-hour steps from 06:00 to 22:00.
@@ -51,9 +52,13 @@ function Heading({ children }: { children: React.ReactNode }) {
 export function PreferencesPanel({
   value,
   onChange,
+  myPrograms,
+  onToggleProgram,
 }: {
   value: Preferences;
   onChange: (next: Preferences) => void;
+  myPrograms: MyProgram[];
+  onToggleProgram: (program: MyProgram) => void;
 }) {
   const [draft, setDraft] = useState({ day: "MONDAY" as DayOfWeek, start: "12:00", end: "13:00", label: "" });
   const update = (patch: Partial<Preferences>) => onChange({ ...value, ...patch });
@@ -243,6 +248,30 @@ export function PreferencesPanel({
             </div>
             {!draftValid && <p className="text-xs text-danger">La hora final debe ser después de la inicial.</p>}
           </div>
+        </section>
+
+        <section>
+          <Heading>Mis programas</Heading>
+          {myPrograms.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {myPrograms.map((p) => (
+                <span key={p.code} className="inline-flex h-7 items-center gap-1 rounded-full bg-accent-soft pr-1 pl-3 text-xs font-semibold">
+                  {p.name}
+                  <IconButton
+                    icon="bi-x"
+                    label={`Quitar ${p.name}`}
+                    className="size-6 text-sm hover:text-danger"
+                    onClick={() => onToggleProgram(p)}
+                  />
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-fg-secondary">
+              Algunas clases reservan cupos por programa. Cuando abras una así, marca el tuyo y te avisaremos de los cupos que
+              de verdad puedes usar.
+            </p>
+          )}
         </section>
       </div>
     </Popover>

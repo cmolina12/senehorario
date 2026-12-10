@@ -4,7 +4,8 @@
 
 import { dayName, plural, WEEK_DAYS } from "./format";
 import { recommendedScore, type ScheduleStats } from "./preferences";
-import type { DayOfWeek, ScheduledSection } from "./types";
+import { quotaForMe, type MyProgram, type ProgramQuota } from "./reservations";
+import { sectionKey, type DayOfWeek, type ScheduledSection } from "./types";
 
 interface Criterion {
   label: string;
@@ -128,4 +129,37 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): O
   }
   if (s.singleClassDays > 0) notes.push({ icon: "bi-1-circle", text: `${days(s.singleClassDays)} con una sola clase` });
   return { stats, notes };
+}
+
+/**
+ * For a student who marked their programs: the tightest section counting only
+ * the seats they can actually use (their group, or "otros programas"). Null
+ * when nothing is tight or nothing has loaded yet.
+ */
+export function programSeatNote(
+  schedule: ScheduledSection[],
+  quotas: Record<string, ProgramQuota[] | "error">,
+  mine: MyProgram[],
+): SummaryNote | null {
+  if (mine.length === 0) return null;
+  let tightest: { section: ScheduledSection; quota: ProgramQuota | null } | null = null;
+  for (const section of schedule) {
+    const q = quotas[sectionKey(section)];
+    if (!Array.isArray(q) || q.length === 0) continue;
+    const quota = quotaForMe(q, mine);
+    const seats = quota?.available ?? -1;
+    if (!tightest || seats < (tightest.quota?.available ?? -1)) tightest = { section, quota };
+  }
+  if (!tightest) return null;
+  const name = `${tightest.section.courseCode} sección ${tightest.section.sectionId}`;
+  const { quota } = tightest;
+  if (!quota) return { icon: "bi-person-x", text: `${name} no recibe a tu programa`, warn: true };
+  if (quota.available > 3) return null;
+  // From "otros programas" or their own group, these are the seats they can use.
+  const n = quota.available;
+  return {
+    icon: "bi-people",
+    text: n <= 0 ? `${name} no tiene cupos para tu programa` : `${name} solo tiene ${n} ${plural(n, "cupo", "cupos")} para tu programa`,
+    warn: true,
+  };
 }
