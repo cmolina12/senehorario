@@ -20,7 +20,7 @@ import { formatTerm } from "@/lib/terms";
 import type { Profile } from "@/lib/reservations";
 import { Prerequisites } from "./Prerequisites";
 import { ProgramSeats } from "./ProgramSeats";
-import { ClosedChip, ProfessorLinks, SeatMeter, SectionNotes } from "./SectionRow";
+import { ClosedChip, ProfessorLinks, SeatMeter } from "./SectionRow";
 import type { SelectedEventInfo } from "./usePlanner";
 
 /** Class details: a side drawer on desktop, a bottom sheet on phones. */
@@ -131,13 +131,14 @@ export function DetailsDrawer({
 
             {section.notes && (
               <Section title="Nota de la oferta">
-                <SectionNotes section={section} />
+                {/* Content, not a hint: same style as every other value here. */}
+                <p className="text-sm text-fg">{section.notes}</p>
               </Section>
             )}
 
             {section.professors?.length > 0 && (
               <Section title={plural(section.professors.length, "Profesor", "Profesores")}>
-                <ProfessorLinks professors={section.professors} />
+                <ProfessorLinks professors={section.professors} stacked />
               </Section>
             )}
 
@@ -145,8 +146,8 @@ export function DetailsDrawer({
               <ul className="divide-y divide-border rounded-xl border border-border">
                 {section.meetings.map((m, i) => (
                   <li key={i} className="flex items-baseline gap-3 px-3 py-2.5 text-sm">
-                    <span className="w-20 shrink-0 font-semibold">{dayName(m.day)}</span>
-                    <span className="shrink-0 text-fg-secondary">
+                    <span className="w-20 shrink-0">{dayName(m.day)}</span>
+                    <span className="shrink-0">
                       {shortTime(m.start)}–{shortTime(m.end)}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-right text-xs text-fg-muted" title={formatLocation(m.location)}>
@@ -155,7 +156,7 @@ export function DetailsDrawer({
                   </li>
                 ))}
                 {section.meetings.length === 0 && (
-                  <li className="px-3 py-2.5 text-sm text-fg-secondary">
+                  <li className="px-3 py-2.5 text-sm text-fg">
                     Esta sección no tiene horario fijo en la oferta de cursos.
                   </li>
                 )}
@@ -173,10 +174,10 @@ export function DetailsDrawer({
                 <ul className="divide-y divide-border rounded-xl border border-border">
                   {section.sessions.map((m, i) => (
                     <li key={i} className="flex items-baseline gap-3 px-3 py-2.5 text-sm">
-                      <span className="w-20 shrink-0 font-semibold">
+                      <span className="w-20 shrink-0">
                         {dayName(m.day).slice(0, 3)} {shortDate(m.startDate!)}
                       </span>
-                      <span className="shrink-0 text-fg-secondary">
+                      <span className="shrink-0">
                         {shortTime(m.start)}–{shortTime(m.end)}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-right text-xs text-fg-muted" title={formatLocation(m.location)}>
@@ -199,7 +200,7 @@ function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-fg-muted">{label}</dt>
-      <dd className="font-semibold">{value}</dd>
+      <dd className="text-sm text-fg">{value}</dd>
     </div>
   );
 }

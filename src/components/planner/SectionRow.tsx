@@ -40,11 +40,12 @@ export function SeatBar({ available, total, className }: { available: number; to
 }
 
 export function SeatMeter({ section, large = false }: { section: Section; large?: boolean }) {
+  // In the details every value reads at one weight; the lists keep the bold count.
   return (
     <span className={cn("inline-flex items-center gap-2 text-fg-secondary", large ? "text-sm" : "text-xs")}>
       <SeatBar available={section.availableSeats} total={section.totalSeats} />
       <span>
-        <span className="font-semibold text-fg">{section.availableSeats}</span>/{section.totalSeats} cupos
+        <span className={cn("text-fg", !large && "font-semibold")}>{section.availableSeats}</span>/{section.totalSeats} cupos
       </span>
     </span>
   );
@@ -74,12 +75,22 @@ export function SectionNotes({ section }: { section: Section }) {
  * Professor names linking to their Los Estudiantes profile (a best guess at
  * the URL), each with a search icon in case the guess misses.
  */
-export function ProfessorLinks({ professors, size = "sm" }: { professors: string[]; size?: "sm" | "xs" }) {
+export function ProfessorLinks({
+  professors,
+  size = "sm",
+  stacked = false,
+}: {
+  professors: string[];
+  size?: "sm" | "xs";
+  /** One name per line, in full, instead of a single truncated line. */
+  stacked?: boolean;
+}) {
   if (!professors?.length) return null;
   return (
-    <p className={cn("truncate text-fg-secondary", size === "xs" ? "text-xs" : "text-sm")}>
+    <p className={cn(stacked ? "flex flex-col gap-1 text-fg" : "truncate text-fg-secondary", size === "xs" ? "text-xs" : "text-sm")}>
       {professors.map((prof, i) => (
         <Fragment key={i}>
+          <span>
           <a
             href={professorUrl(prof)}
             target="_blank"
@@ -99,7 +110,8 @@ export function ProfessorLinks({ professors, size = "sm" }: { professors: string
           >
             <i className="bi bi-search text-[0.8em]" aria-hidden="true"></i>
           </a>
-          {i < professors.length - 1 && ", "}
+          </span>
+          {!stacked && i < professors.length - 1 && ", "}
         </Fragment>
       ))}
     </p>
