@@ -51,6 +51,10 @@ export function ProgramSeats({
   const groups = quotas.filter((q) => q.max > 0).sort((a, b) => order(a) - order(b));
   const total = groups.reduce((n, q) => n + q.max, 0) || 1;
   const ownGroups = groups.filter((q) => q.code !== OTHER_PROGRAMS && isMyProgram(q.code, profile));
+  // Offer "Es mi programa" until a saved program shows up here; after that the
+  // highlight says it, and changes happen in Preferencias.
+  const offerMarking = ownGroups.length === 0 && groups.some((q) => q.code !== OTHER_PROGRAMS);
+  const columns = offerMarking ? "grid-cols-[0.5rem_minmax(0,1fr)_3.75rem_6.25rem]" : "grid-cols-[0.5rem_minmax(0,1fr)_3.75rem]";
 
   return (
     <div className="space-y-2.5 pt-2">
@@ -72,11 +76,11 @@ export function ProgramSeats({
       </div>
 
       <ul className="space-y-1">
-        <li className="grid grid-cols-[0.5rem_minmax(0,1fr)_3.75rem_6.25rem] gap-x-2.5 px-2 text-2xs text-fg-muted" aria-hidden="true">
+        <li className={cn("grid gap-x-2.5 pr-1 pl-2 text-2xs text-fg-muted", columns)} aria-hidden="true">
           <span />
           <span>Programa</span>
           <span className="text-right">Libres</span>
-          <span />
+          {offerMarking && <span />}
         </li>
         {groups.map((q) => {
           const isOther = q.code === OTHER_PROGRAMS;
@@ -86,7 +90,9 @@ export function ProgramSeats({
             <li
               key={quotaKey(q)}
               className={cn(
-                "grid grid-cols-[0.5rem_minmax(0,1fr)_3.75rem_6.25rem] items-center gap-x-2.5 rounded-lg px-2 py-1 text-xs",
+                // pr-1 lets the buttons line up with the edge of the highlighted row.
+                "grid items-center gap-x-2.5 rounded-lg py-1 pr-1 pl-2 text-xs",
+                columns,
                 q === mine && "bg-accent-soft ring-1 ring-accent/40",
               )}
             >
@@ -97,7 +103,7 @@ export function ProgramSeats({
               <span className="text-right text-fg-secondary tabular-nums" aria-label={`${q.available} de ${q.max} cupos libres`}>
                 {q.available} de {q.max}
               </span>
-              {isOther ? (
+              {!offerMarking ? null : isOther ? (
                 <span aria-hidden="true" />
               ) : (
                 <button
@@ -118,6 +124,7 @@ export function ProgramSeats({
       </ul>
 
       <p className={cn("text-xs", mine ? "text-fg-secondary" : "font-medium text-warning")}>{explain(mine, ownGroups.length, groups, profile)}</p>
+      {ownGroups.length > 0 && <p className="text-xs text-fg-muted">Puedes cambiar tus programas en Preferencias.</p>}
       {profileMissesBroad(groups, profile) && (
         <p className="text-xs text-fg-muted">
           Hay cupos para toda una facultad o nivel. Elige los tuyos en Preferencias para saber si te tocan.
