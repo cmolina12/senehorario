@@ -15,6 +15,7 @@ import {
   type ProgramQuota,
 } from "@/lib/reservations";
 import { sectionKey, type Section } from "@/lib/types";
+import { SeatBar } from "./SectionRow";
 import { useReservations } from "./useReservations";
 
 /**
@@ -45,33 +46,19 @@ export function ProgramSeats({
   // most students use. Groups with no seats at all are left out.
   const order = (q: ProgramQuota) => (isEveryoneElse(q) ? 2 : isBroadGroup(q) ? 1 : 0);
   const groups = quotas.filter((q) => q.max > 0).sort((a, b) => order(a) - order(b));
-  const total = groups.reduce((n, q) => n + q.max, 0) || 1;
   const ownGroups = groups.filter((q) => q.code !== OTHER_PROGRAMS && isMyProgram(q.code, profile));
-  const columns = "grid-cols-[0.5rem_minmax(0,1fr)_4.25rem]";
+  // Each row carries its own bar, read like the main one: full while seats are free.
+  const columns = "grid-cols-[0.5rem_minmax(0,1fr)_2.5rem_4.25rem]";
 
   return (
     <div className="space-y-2 pt-1">
       <h4 className="text-xs text-fg-muted">Por programa</h4>
-      <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-inset" aria-hidden="true">
-        {groups.map((q, i) => (
-          <div
-            key={quotaKey(q)}
-            className={cn("relative h-full", i > 0 && "border-l-2 border-surface", q === mine ? "bg-accent/45" : "bg-border")}
-            style={{ width: `${(q.max / total) * 100}%` }}
-          >
-            {/* The taken seats fill the group from the left. */}
-            <div
-              className={cn("h-full", q === mine ? "bg-accent" : "bg-fg-muted/60")}
-              style={{ width: `${q.max ? (q.enrolled / q.max) * 100 : 100}%` }}
-            />
-          </div>
-        ))}
-      </div>
 
       <ul className="space-y-1">
         <li className={cn("grid gap-x-2.5 pr-1 pl-2 text-xs text-fg-muted", columns)} aria-hidden="true">
           <span />
           <span>Programa</span>
+          <span />
           <span className="text-right">Libres</span>
         </li>
         {groups.map((q) => {
@@ -91,6 +78,7 @@ export function ProgramSeats({
               <span className={cn("line-clamp-2 leading-snug", q === mine ? "font-semibold text-fg" : "text-fg-secondary")} title={quotaLabel(q)}>
                 {quotaLabel(q)}
               </span>
+              <SeatBar available={q.available} total={q.max} className="w-10" />
               <span className="text-right text-fg-secondary tabular-nums" aria-label={`${q.available} de ${q.max} cupos libres`}>
                 {q.available} de {q.max}
               </span>

@@ -25,17 +25,24 @@ const SEAT_COLORS = {
   full: "bg-danger",
 } as const;
 
+/** The bar alone: full when seats are free, emptying as they fill, colored like the seat level. */
+export function SeatBar({ available, total, className }: { available: number; total: number; className?: string }) {
+  const level = seatLevel({ availableSeats: available, totalSeats: total });
+  const ratio = total > 0 ? available / total : 0;
+  return (
+    <span className={cn("block h-1.5 overflow-hidden rounded-full bg-surface-inset", className ?? "w-14")}>
+      <span
+        className={cn("block h-full rounded-full", SEAT_COLORS[level])}
+        style={{ width: `${Math.max(ratio * 100, ratio > 0 ? 6 : 0)}%` }}
+      />
+    </span>
+  );
+}
+
 export function SeatMeter({ section, large = false }: { section: Section; large?: boolean }) {
-  const level = seatLevel(section);
-  const ratio = section.totalSeats > 0 ? section.availableSeats / section.totalSeats : 0;
   return (
     <span className={cn("inline-flex items-center gap-2 text-fg-secondary", large ? "text-sm" : "text-xs")}>
-      <span className="h-1.5 w-14 overflow-hidden rounded-full bg-surface-inset">
-        <span
-          className={cn("block h-full rounded-full", SEAT_COLORS[level])}
-          style={{ width: `${Math.max(ratio * 100, ratio > 0 ? 6 : 0)}%` }}
-        />
-      </span>
+      <SeatBar available={section.availableSeats} total={section.totalSeats} />
       <span>
         <span className="font-semibold text-fg">{section.availableSeats}</span>/{section.totalSeats} cupos
       </span>
