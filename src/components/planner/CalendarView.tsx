@@ -12,13 +12,13 @@ import type { Preferences } from "@/lib/preferences";
 import { MAX_SCHEDULES } from "@/lib/scheduler";
 import { formatTerm } from "@/lib/terms";
 import type { ScheduledSection } from "@/lib/types";
-import type { MyProgram } from "@/lib/reservations";
 import { AgendaView } from "./AgendaView";
 import { NrcList } from "./NrcList";
 import { OptionInsights } from "./OptionInsights";
 import { PreferencesPanel } from "./PreferencesPanel";
 import { SharePanel } from "./SharePanel";
 import type { PlanNotice, SelectedEventInfo } from "./usePlanner";
+import type { ProfileState } from "./useProfile";
 
 // FullCalendar measures the DOM, so render it only in the browser.
 const ScheduleCalendar = dynamic(() => import("./ScheduleCalendar"), { ssr: false });
@@ -51,8 +51,7 @@ interface Props {
   highlights: Highlight[];
   /** What the option on screen is like. */
   summary: OptionSummary | null;
-  myPrograms: MyProgram[];
-  onToggleProgram: (program: MyProgram) => void;
+  profile: ProfileState;
 }
 
 export function CalendarView({
@@ -79,8 +78,7 @@ export function CalendarView({
   onPreferencesChange,
   highlights,
   summary,
-  myPrograms,
-  onToggleProgram,
+  profile,
 }: Props) {
   const { rendered: shownNotice, closing: noticeClosing } = usePresence(notice);
   return (
@@ -113,8 +111,8 @@ export function CalendarView({
             <PreferencesPanel
               value={preferences}
               onChange={onPreferencesChange}
-              myPrograms={myPrograms}
-              onToggleProgram={onToggleProgram}
+              profile={profile}
+              term={term}
             />
             {schedule && <NrcList schedule={schedule} optionNumber={optionIndex + 1} courseOrder={courseOrder} />}
             {schedule && shareQuery && term && (

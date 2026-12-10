@@ -79,7 +79,7 @@ export default function PrivacidadPage() {
         <Section id="privacidad" title="Privacidad">
           <div className="space-y-3">
             <Item title="Tus planes se quedan en tu navegador">
-              Los cursos que agregas, tus preferencias, los programas que marcas como tuyos y tus planes
+              Los cursos que agregas, tus preferencias, el nivel, la facultad y los programas que eliges como tuyos y tus planes
               guardados se guardan en el almacenamiento local de tu navegador (localStorage). No hay cuentas y no
               los guardamos en ningún servidor. Si borras los datos del sitio, se borran también.
             </Item>

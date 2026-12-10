@@ -4,7 +4,7 @@
 
 import { dayName, plural, WEEK_DAYS } from "./format";
 import { recommendedScore, type ScheduleStats } from "./preferences";
-import { isBroadGroup, quotaForMe, type MyProgram, type ProgramQuota } from "./reservations";
+import { isProfileEmpty, profileMissesBroad, quotaForMe, type Profile, type ProgramQuota } from "./reservations";
 import { sectionKey, type DayOfWeek, type ScheduledSection } from "./types";
 
 interface Criterion {
@@ -132,23 +132,23 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): O
 }
 
 /**
- * For a student who marked their programs: the tightest section counting only
+ * For a student who filled in their profile: the tightest section counting only
  * the seats they can actually use (their group, or "otros programas"). Null
  * when nothing is tight or nothing has loaded yet.
  */
 export function programSeatNote(
   schedule: ScheduledSection[],
   quotas: Record<string, ProgramQuota[] | "error">,
-  mine: MyProgram[],
+  profile: Profile,
 ): SummaryNote | null {
-  if (mine.length === 0) return null;
+  if (isProfileEmpty(profile)) return null;
   let tightest: { section: ScheduledSection; quota: ProgramQuota | null } | null = null;
   for (const section of schedule) {
     const q = quotas[sectionKey(section)];
     if (!Array.isArray(q) || q.length === 0) continue;
-    const quota = quotaForMe(q, mine);
-    // A faculty or level group might be theirs; we can't tell, so don't warn.
-    if (!quota && q.some(isBroadGroup)) continue;
+    const quota = quotaForMe(q, profile);
+    // A faculty or level group might be theirs; without those we can't tell, so don't warn.
+    if (!quota && profileMissesBroad(q, profile)) continue;
     const seats = quota?.available ?? -1;
     if (!tightest || seats < (tightest.quota?.available ?? -1)) tightest = { section, quota };
   }

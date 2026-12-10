@@ -8,6 +8,7 @@ import { blockEvents, courseColor, visibleRange } from "@/lib/calendar-events";
 import { CBU_SOURCE, type FitSource } from "@/lib/fit-sources";
 import { cn } from "@/lib/format";
 import { optionHighlights, optionSummary, programSeatNote } from "@/lib/highlights";
+import { isProfileEmpty } from "@/lib/reservations";
 import { scheduleStats } from "@/lib/preferences";
 import {
   loadSavedPlans,
@@ -31,7 +32,7 @@ import { SearchTab } from "./SearchTab";
 import { useCompanions } from "./useCompanions";
 import { useCourseSearch } from "./useCourseSearch";
 import { useFitCourses } from "./useFitCourses";
-import { useMyPrograms } from "./useMyPrograms";
+import { useProfile } from "./useProfile";
 import { usePlanner } from "./usePlanner";
 import { useReservations } from "./useReservations";
 
@@ -66,18 +67,18 @@ export function Planner() {
   // A non-empty selection pins the term; otherwise use the user's pick or the newest term seen.
   const optionStats = useMemo(() => schedules.map(scheduleStats), [schedules]);
   const highlights = useMemo(() => optionHighlights(optionStats), [optionStats]);
-  const myPrograms = useMyPrograms();
-  // Seats per program only matter once the student says which one is theirs.
-  const optionQuotas = useReservations(myPrograms.programs.length > 0 ? (schedules[scheduleIndex] ?? []) : []);
+  const profile = useProfile();
+  // Seats per program only matter once the student says who they are.
+  const optionQuotas = useReservations(isProfileEmpty(profile.profile) ? [] : (schedules[scheduleIndex] ?? []));
   const summary = useMemo(() => {
     const schedule = schedules[scheduleIndex];
     if (!schedule || !optionStats[scheduleIndex]) return null;
     const base = optionSummary(schedule, optionStats[scheduleIndex]);
-    const programNote = programSeatNote(schedule, optionQuotas, myPrograms.programs);
+    const programNote = programSeatNote(schedule, optionQuotas, profile.profile);
     if (!programNote) return base;
     // It's the precise version of the plain seat warning, so it replaces it.
     return { ...base, notes: [programNote, ...base.notes.filter((n) => n.icon !== "bi-people")] };
-  }, [schedules, scheduleIndex, optionStats, optionQuotas, myPrograms.programs]);
+  }, [schedules, scheduleIndex, optionStats, optionQuotas, profile.profile]);
   const knownTerms = useMemo(
     () =>
       sortTerms([
@@ -343,8 +344,7 @@ export function Planner() {
             highlights={highlights}
             summary={summary}
             onPreferencesChange={planner.setPreferences}
-            myPrograms={myPrograms.programs}
-            onToggleProgram={myPrograms.toggle}
+            profile={profile}
           />
         </main>
       </div>
@@ -377,8 +377,8 @@ export function Planner() {
         onClose={closeDetails}
         pins={planner.pins}
         onTogglePin={planner.togglePin}
-        myPrograms={myPrograms.programs}
-        onToggleProgram={myPrograms.toggle}
+        profile={profile.profile}
+        onToggleProgram={profile.toggleProgram}
       />
 
       <PlansModal

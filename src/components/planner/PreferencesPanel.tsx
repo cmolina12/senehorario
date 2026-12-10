@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IconButton, Popover } from "@/components/ui";
 import { cn, dayLabel, dayName, WEEK_DAYS } from "@/lib/format";
 import {
@@ -9,8 +9,10 @@ import {
   activeFilterCount,
   type Preferences,
 } from "@/lib/preferences";
-import type { MyProgram } from "@/lib/reservations";
+import * as api from "@/lib/api";
+import { FACULTIES, LEVELS, MAX_MY_PROGRAMS, programName, type Level } from "@/lib/reservations";
 import type { DayOfWeek } from "@/lib/types";
+import type { ProfileState } from "./useProfile";
 
 // Half-hour steps from 06:00 to 22:00.
 const TIMES = Array.from({ length: 33 }, (_, i) => {
@@ -52,13 +54,14 @@ function Heading({ children }: { children: React.ReactNode }) {
 export function PreferencesPanel({
   value,
   onChange,
-  myPrograms,
-  onToggleProgram,
+  profile,
+  term,
 }: {
   value: Preferences;
   onChange: (next: Preferences) => void;
-  myPrograms: MyProgram[];
-  onToggleProgram: (program: MyProgram) => void;
+  profile: ProfileState;
+  /** For the department list in "Programa". */
+  term: string | null;
 }) {
   const [draft, setDraft] = useState({ day: "MONDAY" as DayOfWeek, start: "12:00", end: "13:00", label: "" });
   const update = (patch: Partial<Preferences>) => onChange({ ...value, ...patch });
@@ -250,32 +253,126 @@ export function PreferencesPanel({
           </div>
         </section>
 
-        <section>
-          <Heading>Mis programas</Heading>
-          {myPrograms.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {myPrograms.map((p) => (
-                <span key={p.code} className="inline-flex h-7 items-center gap-1 rounded-full bg-accent-soft pr-1 pl-3 text-xs font-semibold">
-                  {p.name}
-                  <button
-                    type="button"
-                    aria-label={`Quitar ${p.name}`}
-                    onClick={() => onToggleProgram(p)}
-                    className="grid size-5 place-items-center rounded-full text-fg-muted transition hover:bg-fg/10 hover:text-fg"
-                  >
-                    <i className="bi bi-x text-sm leading-none" aria-hidden="true"></i>
-                  </button>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="text-xs text-fg-secondary">
-              Algunas clases reservan cupos por programa. Cuando abras una así, marca el tuyo y te avisaremos de los cupos que
-              de verdad puedes usar.
-            </p>
-          )}
-        </section>
+        <ProfileSection profile={profile} term={term} />
       </div>
     </Popover>
   );
 }
+
+/**
+ * Level, faculty and programs, so the seats-per-program view can tell which
+ * reserved group a student's seat comes from. All optional, kept in the browser.
+ */
+function ProfileSection({ profile: { profile, update, toggleProgram }, term }: { profile: ProfileState; term: string | null }) {
+  const [query, setQuery] = useState("");
+  const [departments, setDepartments] = useState<{ code: string; name: string }[]>([]);
+
+  useEffect(() => {
+    if (!term) return;
+    api
+      .getDepartments(term)
+      .then((list) => setDepartments(list.map((d) => ({ code: d.code, name: programName(d.name) }))))
+      .catch(() => {});
+  }, [term]);
+
+  const typed = query.trim().toLowerCase();
+  const matches = typed
+    ? departments
+        .filter((d) => !profile.programs.some((p) => p.code === d.code))
+        .filter((d) => d.code.toLowerCase().startsWith(typed) || fold(d.name).includes(fold(typed)))
+        .slice(0, 5)
+    : [];
+  const full = profile.programs.length >= MAX_MY_PROGRAMS;
+
+  return (
+    <section>
+      <Heading>Mi perfil</Heading>
+      <p className="mb-2 text-xs text-fg-secondary">
+        Algunas clases reservan cupos por programa, facultad o nivel. Con esto te mostramos los que de verdad puedes usar.
+      </p>
+      <div className="grid grid-cols-2 gap-1.5">
+        <Select label="Nivel" value={profile.level} onChange={(v) => update({ level: v as Level })}>
+          <option value="">Nivel</option>
+          {LEVELS.map((l) => (
+            <option key={l.value} value={l.value}>
+              {l.label}
+            </option>
+          ))}
+        </Select>
+        <Select label="Facultad" value={profile.faculty} onChange={(v) => update({ faculty: v })}>
+          <option value="">Facultad</option>
+          {FACULTIES.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {profile.programs.map((p) => (
+          <span key={p.code} className="inline-flex h-7 items-center gap-1 rounded-full bg-accent-soft pr-1 pl-3 text-xs font-semibold">
+            {p.name}
+            <button
+              type="button"
+              aria-label={`Quitar ${p.name}`}
+              onClick={() => toggleProgram(p)}
+              className="grid size-5 place-items-center rounded-full text-fg-muted transition hover:bg-fg/10 hover:text-fg"
+            >
+              <i className="bi bi-x text-sm leading-none" aria-hidden="true"></i>
+            </button>
+          </span>
+        ))}
+      </div>
+      {!full && (
+        <div className="mt-1.5">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && matches[0]) {
+                toggleProgram(matches[0]);
+                setQuery("");
+              }
+            }}
+            placeholder={profile.programs.length ? "Otro programa (doble programa)" : "Tu programa, por ejemplo IIND o derecho"}
+            aria-label="Agregar programa"
+            className="h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-sm placeholder:text-fg-muted focus:border-accent focus:outline-none"
+          />
+          {matches.length > 0 && (
+            <ul className="mt-1 divide-y divide-border rounded-lg border border-border">
+              {matches.map((d) => (
+                <li key={d.code}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleProgram(d);
+                      setQuery("");
+                    }}
+                    className="flex w-full items-baseline gap-2.5 px-2.5 py-1.5 text-left text-xs transition hover:bg-surface-hover"
+                  >
+                    <span className="w-11 shrink-0 font-semibold">{d.code}</span>
+                    <span className="min-w-0 truncate text-fg-secondary">{d.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {typed && matches.length === 0 && departments.length > 0 && (
+            <p className="mt-1 text-xs text-fg-muted">
+              No está en la lista. También puedes marcarlo con «Es mi programa» en los detalles de una clase.
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Lower case without accents, so "Ingeniería" matches "ingenieria". */
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();

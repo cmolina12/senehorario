@@ -4,12 +4,16 @@ import { cn } from "@/lib/format";
 import {
   isBroadGroup,
   isEveryoneElse,
+  isMyProgram,
+  isProfileEmpty,
   OTHER_PROGRAMS,
+  profileMissesBroad,
   programName,
   quotaForMe,
   quotaKey,
   quotaLabel,
   type MyProgram,
+  type Profile,
   type ProgramQuota,
 } from "@/lib/reservations";
 import { sectionKey, type Section } from "@/lib/types";
@@ -23,11 +27,11 @@ import { useReservations } from "./useReservations";
  */
 export function ProgramSeats({
   section,
-  myPrograms,
+  profile,
   onToggleProgram,
 }: {
   section: Pick<Section, "term" | "nrc">;
-  myPrograms: MyProgram[];
+  profile: Profile;
   onToggleProgram: (program: MyProgram) => void;
 }) {
   const quotas = useReservations([section])[sectionKey(section)];
@@ -40,13 +44,13 @@ export function ProgramSeats({
   }
   if (quotas.length === 0) return null;
 
-  const mine = quotaForMe(quotas, myPrograms);
+  const mine = quotaForMe(quotas, profile);
   // Single programs, then faculty or level groups, then everyone else, which
   // most students use. Groups with no seats at all are left out.
   const order = (q: ProgramQuota) => (isEveryoneElse(q) ? 2 : isBroadGroup(q) ? 1 : 0);
   const groups = quotas.filter((q) => q.max > 0).sort((a, b) => order(a) - order(b));
   const total = groups.reduce((n, q) => n + q.max, 0) || 1;
-  const marked = groups.filter((q) => myPrograms.some((p) => p.code === q.code));
+  const ownGroups = groups.filter((q) => q.code !== OTHER_PROGRAMS && isMyProgram(q.code, profile));
 
   return (
     <div className="space-y-2.5 pt-2">
@@ -76,7 +80,7 @@ export function ProgramSeats({
         </li>
         {groups.map((q) => {
           const isOther = q.code === OTHER_PROGRAMS;
-          const isMarked = myPrograms.some((p) => p.code === q.code);
+          const isMarked = profile.programs.some((p) => p.code === q.code);
           return (
             // Fixed columns keep counts and buttons lined up from row to row.
             <li
@@ -113,23 +117,28 @@ export function ProgramSeats({
         })}
       </ul>
 
-      <p className={cn("text-xs", mine ? "text-fg-secondary" : "font-medium text-warning")}>
-        {!mine
-          ? "Esta sección solo recibe a los grupos de la lista."
-          : marked.length > 1
-            ? "Con doble programa, Banner decide de qué grupo sale tu cupo."
-            : marked.length === 1
-              ? `Tu cupo sale del grupo de ${programName(mine.name)}.`
-              : myPrograms.length > 0
-                ? "Tu programa no tiene cupos reservados aquí, así que usas los de otros programas."
-                : "Si tu programa no está en la lista, usas los cupos de otros programas. Marca el tuyo para verlo resaltado en todas las clases."}
-      </p>
-      {groups.some(isBroadGroup) && (
+      <p className={cn("text-xs", mine ? "text-fg-secondary" : "font-medium text-warning")}>{explain(mine, ownGroups.length, groups, profile)}</p>
+      {profileMissesBroad(groups, profile) && (
         <p className="text-xs text-fg-muted">
-          Un grupo por facultad o nivel incluye cualquier programa de esa facultad o nivel, así que el tuyo puede
-          entrar ahí.
+          Hay cupos para toda una facultad o nivel. Elige los tuyos en Preferencias para saber si te tocan.
         </p>
       )}
     </div>
   );
+}
+
+function explain(mine: ProgramQuota | null, ownGroups: number, groups: ProgramQuota[], profile: Profile): string {
+  if (!mine) {
+    return isProfileEmpty(profile)
+      ? "Esta sección solo recibe a los grupos de la lista."
+      : "Según tu perfil, esta sección no tiene cupos para ti.";
+  }
+  if (ownGroups > 1) return "Con doble programa, Banner decide de qué grupo sale tu cupo.";
+  if (!isEveryoneElse(mine)) return `Tu cupo sale del grupo de ${quotaLabel(mine)}.`;
+  if (isProfileEmpty(profile)) {
+    return "Si tu programa no está en la lista, usas los cupos de otros programas. Marca el tuyo, o completa tu perfil en Preferencias, para verlo resaltado.";
+  }
+  return groups.length > 1
+    ? "Ningún grupo de la lista es el tuyo, así que usas los cupos de otros programas."
+    : "Usas los cupos de otros programas.";
 }

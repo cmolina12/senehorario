@@ -69,10 +69,10 @@ describe("programSeatNote", () => {
   const a = section("1", [["MONDAY", "08:00", "09:20"]]);
   const b = section("2", [["TUESDAY", "08:00", "09:20"]]);
   const quota = (code: string, available: number) => ({ code, name: code, max: 10, enrolled: 10 - available, available });
-  const ECON = [{ code: "ECON", name: "Economia" }];
+  const ECON = { level: "" as const, faculty: "", programs: [{ code: "ECON", name: "Economia" }] };
 
   it("says nothing until the student marks a program", () => {
-    expect(programSeatNote([a], { "202710-1": [quota("OTRO", 1)] }, [])).toBeNull();
+    expect(programSeatNote([a], { "202710-1": [quota("OTRO", 1)] }, { level: "", faculty: "", programs: [] })).toBeNull();
   });
 
   it("counts only the seats the student can use", () => {

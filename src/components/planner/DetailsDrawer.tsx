@@ -17,7 +17,7 @@ import {
 } from "@/lib/format";
 import type { Pins } from "@/lib/pins";
 import { formatTerm } from "@/lib/terms";
-import type { MyProgram } from "@/lib/reservations";
+import type { MyProgram, Profile } from "@/lib/reservations";
 import { ProgramSeats } from "./ProgramSeats";
 import { ClosedChip, ProfessorLinks, SeatMeter, SectionNotes } from "./SectionRow";
 import type { SelectedEventInfo } from "./usePlanner";
@@ -28,14 +28,14 @@ export function DetailsDrawer({
   onClose,
   pins,
   onTogglePin,
-  myPrograms,
+  profile,
   onToggleProgram,
 }: {
   event: SelectedEventInfo | null;
   onClose: () => void;
   pins: Pins;
   onTogglePin: (courseCode: string, nrc: string) => void;
-  myPrograms: MyProgram[];
+  profile: Profile;
   onToggleProgram: (program: MyProgram) => void;
 }) {
   // Keep the last event on screen while the drawer slides out.
@@ -121,7 +121,7 @@ export function DetailsDrawer({
               <SeatMeter section={section} />
               <ClosedChip section={section} />
             </div>
-            <ProgramSeats section={section} myPrograms={myPrograms} onToggleProgram={onToggleProgram} />
+            <ProgramSeats section={section} profile={profile} onToggleProgram={onToggleProgram} />
           </div>
 
           {section.notes && (
