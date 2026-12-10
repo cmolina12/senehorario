@@ -25,11 +25,11 @@ const SEAT_COLORS = {
   full: "bg-danger",
 } as const;
 
-export function SeatMeter({ section }: { section: Section }) {
+export function SeatMeter({ section, large = false }: { section: Section; large?: boolean }) {
   const level = seatLevel(section);
   const ratio = section.totalSeats > 0 ? section.availableSeats / section.totalSeats : 0;
   return (
-    <span className="inline-flex items-center gap-2 text-xs text-fg-secondary">
+    <span className={cn("inline-flex items-center gap-2 text-fg-secondary", large ? "text-sm" : "text-xs")}>
       <span className="h-1.5 w-14 overflow-hidden rounded-full bg-surface-inset">
         <span
           className={cn("block h-full rounded-full", SEAT_COLORS[level])}

@@ -195,7 +195,7 @@ const requirementKind = (code: string) => (/\d{4}/.test(code) ? "" : "Requisito 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 text-sm">
-      <span className="shrink-0 text-fg-secondary">{label}</span>
+      <span className="shrink-0 text-xs text-fg-muted">{label}</span>
       <span className="min-w-0 text-right text-fg">{children}</span>
     </div>
   );

@@ -47,11 +47,11 @@ export function ProgramSeats({
   const groups = quotas.filter((q) => q.max > 0).sort((a, b) => order(a) - order(b));
   const total = groups.reduce((n, q) => n + q.max, 0) || 1;
   const ownGroups = groups.filter((q) => q.code !== OTHER_PROGRAMS && isMyProgram(q.code, profile));
-  const columns = "grid-cols-[0.5rem_minmax(0,1fr)_3.75rem]";
+  const columns = "grid-cols-[0.5rem_minmax(0,1fr)_4.5rem]";
 
   return (
     <div className="space-y-2 pt-1">
-      <h4 className="text-xs font-semibold text-fg-secondary">Por programa</h4>
+      <h4 className="text-xs text-fg-muted">Por programa</h4>
       <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-inset" aria-hidden="true">
         {groups.map((q, i) => (
           <div
@@ -69,7 +69,7 @@ export function ProgramSeats({
       </div>
 
       <ul className="space-y-1">
-        <li className={cn("grid gap-x-2.5 pr-1 pl-2 text-2xs text-fg-muted", columns)} aria-hidden="true">
+        <li className={cn("grid gap-x-2.5 pr-1 pl-2 text-xs text-fg-muted", columns)} aria-hidden="true">
           <span />
           <span>Programa</span>
           <span className="text-right">Libres</span>
@@ -81,7 +81,7 @@ export function ProgramSeats({
               key={quotaKey(q)}
               className={cn(
                 // pr-1 lets the buttons line up with the edge of the highlighted row.
-                "grid items-center gap-x-2.5 rounded-lg py-1 pr-1 pl-2 text-xs",
+                "grid items-center gap-x-2.5 rounded-lg py-1 pr-1 pl-2 text-sm",
                 columns,
                 q === mine && "bg-accent-soft ring-1 ring-accent/40",
               )}

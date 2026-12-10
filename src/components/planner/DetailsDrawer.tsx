@@ -119,7 +119,7 @@ export function DetailsDrawer({
 
             <Section title="Cupos">
               <div className="flex items-center gap-2">
-                <SeatMeter section={section} />
+                <SeatMeter section={section} large />
                 <ClosedChip section={section} />
               </div>
               <ProgramSeats section={section} profile={profile} />
