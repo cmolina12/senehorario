@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NewsLink } from "@/components/NewsLink";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { blockEvents, courseColor, visibleRange } from "@/lib/calendar-events";
+import { CBU_SOURCE, type FitSource } from "@/lib/fit-sources";
 import { cn } from "@/lib/format";
 import { optionHighlights, optionSummary } from "@/lib/highlights";
 import { scheduleStats } from "@/lib/preferences";
@@ -20,35 +21,36 @@ import { buildShareQuery } from "@/lib/share";
 import { coursesInTerm, sortTerms, termsOfCourses } from "@/lib/terms";
 import { sectionKey } from "@/lib/types";
 import { CalendarView } from "./CalendarView";
-import { CbuTab } from "./CbuTab";
+import { FitTab } from "./FitTab";
 import { CoursesTab } from "./CoursesTab";
 import { DetailsDrawer } from "./DetailsDrawer";
 import { PeriodMenu } from "./PeriodMenu";
 import { PlanControl } from "./PlanControl";
 import { PlansModal } from "./PlansModal";
 import { SearchTab } from "./SearchTab";
-import { useCbus } from "./useCbus";
 import { useCompanions } from "./useCompanions";
 import { useCourseSearch } from "./useCourseSearch";
+import { useFitCourses } from "./useFitCourses";
 import { usePlanner } from "./usePlanner";
 
-type SidebarTab = "search" | "courses" | "cbus";
+type SidebarTab = "search" | "courses" | "fit";
 
 const SIDEBAR_TABS: { id: SidebarTab; label: string; icon: string }[] = [
   { id: "search", label: "Buscar", icon: "bi-search" },
   { id: "courses", label: "Mis cursos", icon: "bi-bookmark-check" },
-  { id: "cbus", label: "CBUs", icon: "bi-stars" },
+  { id: "fit", label: "Encajan", icon: "bi-stars" },
 ];
 
 /**
- * Desktop: sidebar (search / my courses / CBUs) next to a large calendar.
+ * Desktop: sidebar (search / my courses / what fits) next to a large calendar.
  * Phones: one view at a time, switched from a bottom tab bar.
  */
 export function Planner() {
   const planner = usePlanner();
   const companions = useCompanions(planner.selectedCodes, planner.selectionTerm);
   const search = useCourseSearch();
-  const cbuState = useCbus(planner.schedules.length > 0);
+  const [fitSource, setFitSource] = useState<FitSource>(CBU_SOURCE);
+  const fit = useFitCourses(fitSource, planner.schedules.length > 0);
   const [tab, setTab] = useState<SidebarTab>("search");
   const [mobileCalendar, setMobileCalendar] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
@@ -70,10 +72,10 @@ export function Planner() {
     () =>
       sortTerms([
         ...termsOfCourses(search.courses),
-        ...termsOfCourses(cbuState.cbus),
+        ...termsOfCourses(fit.courses),
         ...(planner.selectionTerm ? [planner.selectionTerm] : []),
       ]),
-    [search.courses, cbuState.cbus, planner.selectionTerm],
+    [search.courses, fit.courses, planner.selectionTerm],
   );
   const activeTerm =
     planner.selectionTerm ??
@@ -198,9 +200,11 @@ export function Planner() {
         onTogglePin={planner.togglePin}
       />
     ),
-    cbus: (
-      <CbuTab
-        cbuState={cbuState}
+    fit: (
+      <FitTab
+        source={fitSource}
+        onSourceChange={setFitSource}
+        fit={fit}
         term={activeTerm}
         optionNumber={scheduleIndex + 1}
         schedule={planner.currentSchedule}
@@ -353,7 +357,7 @@ export function Planner() {
           active={mobileCalendar}
           onClick={() => setMobileCalendar(true)}
         />
-        <MobileTab icon="bi-stars" label="CBUs" active={!mobileCalendar && tab === "cbus"} onClick={() => showTab("cbus")} />
+        <MobileTab icon="bi-stars" label="Encajan" active={!mobileCalendar && tab === "fit"} onClick={() => showTab("fit")} />
       </nav>
 
       <DetailsDrawer

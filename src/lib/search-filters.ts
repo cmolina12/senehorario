@@ -3,11 +3,15 @@
 
 import { deliveryLabel } from "./format";
 import { fitsInSchedule } from "./scheduler";
-import type { Course, ScheduledSection, Section } from "./types";
+import type { Course, DayOfWeek, ScheduledSection, Section } from "./types";
 
 export type LevelFilter = "" | "PRE" | "POS";
 export type DeliveryFilter = "" | "presencial" | "virtual" | "hibrida";
 export type CycleFilter = "" | "16" | "8A" | "8B";
+export type CreditsFilter = "" | "1" | "2" | "3" | "4";
+export type FreeDayFilter = "" | Exclude<DayOfWeek, "SUNDAY">;
+export type TimeOfDayFilter = "" | "manana" | "tarde" | "noche";
+export type CampusFilter = "" | "bogota" | "caribe" | "medicina" | "externo";
 
 export interface SearchFilters {
   withSeats: boolean;
@@ -16,6 +20,12 @@ export interface SearchFilters {
   level: LevelFilter;
   delivery: DeliveryFilter;
   cycle: CycleFilter;
+  /** "4" means 4 or more. */
+  credits: CreditsFilter;
+  /** A weekday the section must leave free. */
+  freeDay: FreeDayFilter;
+  timeOfDay: TimeOfDayFilter;
+  campus: CampusFilter;
 }
 
 export const NO_FILTERS: SearchFilters = {
@@ -25,16 +35,45 @@ export const NO_FILTERS: SearchFilters = {
   level: "",
   delivery: "",
   cycle: "",
+  credits: "",
+  freeDay: "",
+  timeOfDay: "",
+  campus: "",
 };
 
 export const hasActiveFilters = (f: SearchFilters) =>
-  f.withSeats || f.fitsSchedule || f.english || !!f.level || !!f.delivery || !!f.cycle;
+  f.withSeats ||
+  f.fitsSchedule ||
+  f.english ||
+  !!f.level ||
+  !!f.delivery ||
+  !!f.cycle ||
+  !!f.credits ||
+  !!f.freeDay ||
+  !!f.timeOfDay ||
+  !!f.campus;
 
 const DELIVERY: Record<Exclude<DeliveryFilter, "">, ReturnType<typeof deliveryLabel>> = {
   presencial: null,
   virtual: "Virtual",
   hibrida: "Híbrida",
 };
+
+// Every meeting has to start in the chosen part of the day.
+const TIME_OF_DAY: Record<Exclude<TimeOfDayFilter, "">, (start: string) => boolean> = {
+  manana: (start) => start < "12:00",
+  tarde: (start) => start >= "12:00" && start < "17:00",
+  noche: (start) => start >= "17:00",
+};
+
+export function campusGroup(campus: string): Exclude<CampusFilter, ""> {
+  if (/caribe/i.test(campus)) return "caribe";
+  if (/medicina/i.test(campus)) return "medicina";
+  if (/externo/i.test(campus)) return "externo";
+  return "bogota";
+}
+
+const creditsMatch = (credits: number, f: CreditsFilter) => !f || (f === "4" ? credits >= 4 : credits === Number(f));
 
 function matches(section: Section, f: SearchFilters, others: ScheduledSection[] | null): boolean {
   if (f.withSeats && section.availableSeats <= 0) return false;
@@ -46,6 +85,9 @@ function matches(section: Section, f: SearchFilters, others: ScheduledSection[] 
     const half = section.ptrm === "8A" || section.ptrm === "8B";
     if (f.cycle === "16" ? half : section.ptrm !== f.cycle) return false;
   }
+  if (f.freeDay && section.meetings.some((m) => m.day === f.freeDay)) return false;
+  if (f.timeOfDay && !section.meetings.every((m) => TIME_OF_DAY[f.timeOfDay as Exclude<TimeOfDayFilter, "">](m.start))) return false;
+  if (f.campus && campusGroup(section.campus) !== f.campus) return false;
   if (others && !fitsInSchedule(section, others)) return false;
   return true;
 }
@@ -66,6 +108,7 @@ export function filterCourses(
   schedule: ScheduledSection[] | null,
 ): FilteredCourse[] {
   return courses
+    .filter((course) => creditsMatch(course.credits, filters.credits))
     .map((course) => {
       const others =
         filters.fitsSchedule && schedule ? schedule.filter((s) => s.courseCode !== course.code) : null;
@@ -91,5 +134,9 @@ export function toSearchFilters(data: unknown): SearchFilters {
     level: oneOf(d.level, ["", "PRE", "POS"] as const),
     delivery: oneOf(d.delivery, ["", "presencial", "virtual", "hibrida"] as const),
     cycle: oneOf(d.cycle, ["", "16", "8A", "8B"] as const),
+    credits: oneOf(d.credits, ["", "1", "2", "3", "4"] as const),
+    freeDay: oneOf(d.freeDay, ["", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"] as const),
+    timeOfDay: oneOf(d.timeOfDay, ["", "manana", "tarde", "noche"] as const),
+    campus: oneOf(d.campus, ["", "bogota", "caribe", "medicina", "externo"] as const),
   };
 }

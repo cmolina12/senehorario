@@ -1,5 +1,6 @@
 import { useDismissable } from "@/components/ui";
 import { cn } from "@/lib/format";
+import { hasActiveFilters, NO_FILTERS, type SearchFilters } from "@/lib/search-filters";
 
 // Fixed height and leading so buttons and menu chips line up and center.
 const chipClass = (active: boolean) =>
@@ -91,6 +92,140 @@ export function FilterMenu<T extends string>({
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * The section filters shared by Buscar and Encajan. `fits` controls the
+ * "Cabe en mi horario" chip: hidden when the tab always checks fit.
+ */
+export function SectionFilterBar({
+  filters,
+  onChange,
+  fits,
+  english = true,
+}: {
+  filters: SearchFilters;
+  onChange: (patch: Partial<SearchFilters>) => void;
+  fits?: { enabled: boolean };
+  /** False hides "En inglés", e.g. when the list is already English-only. */
+  english?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5" role="group" aria-label="Filtros">
+      <div className="flex flex-wrap gap-1.5">
+        <FilterChip active={filters.withSeats} onClick={() => onChange({ withSeats: !filters.withSeats })}>
+          Con cupos
+        </FilterChip>
+        {fits && (
+          <FilterChip
+            active={filters.fitsSchedule && fits.enabled}
+            disabled={!fits.enabled}
+            title={fits.enabled ? undefined : "Agrega cursos para generar un horario primero"}
+            onClick={() => onChange({ fitsSchedule: !filters.fitsSchedule })}
+          >
+            Cabe en mi horario
+          </FilterChip>
+        )}
+        {english && (
+          <FilterChip active={filters.english} onClick={() => onChange({ english: !filters.english })}>
+            En inglés
+          </FilterChip>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <FilterMenu
+          label="Créditos"
+          anyLabel="Cualquier número de créditos"
+          value={filters.credits}
+          options={[
+            { value: "1", label: "1 crédito" },
+            { value: "2", label: "2 créditos" },
+            { value: "3", label: "3 créditos" },
+            { value: "4", label: "4 o más créditos" },
+          ]}
+          onChange={(credits) => onChange({ credits })}
+        />
+        <FilterMenu
+          label="Hora"
+          anyLabel="Cualquier hora"
+          value={filters.timeOfDay}
+          options={[
+            { value: "manana", label: "En la mañana" },
+            { value: "tarde", label: "En la tarde" },
+            { value: "noche", label: "Desde las 5 p. m." },
+          ]}
+          onChange={(timeOfDay) => onChange({ timeOfDay })}
+        />
+        <FilterMenu
+          label="Día libre"
+          anyLabel="Cualquier día"
+          value={filters.freeDay}
+          options={[
+            { value: "MONDAY", label: "Sin clase el lunes" },
+            { value: "TUESDAY", label: "Sin clase el martes" },
+            { value: "WEDNESDAY", label: "Sin clase el miércoles" },
+            { value: "THURSDAY", label: "Sin clase el jueves" },
+            { value: "FRIDAY", label: "Sin clase el viernes" },
+            { value: "SATURDAY", label: "Sin clase el sábado" },
+          ]}
+          onChange={(freeDay) => onChange({ freeDay })}
+        />
+        <FilterMenu
+          label="Modalidad"
+          anyLabel="Cualquier modalidad"
+          value={filters.delivery}
+          options={[
+            { value: "presencial", label: "Presencial" },
+            { value: "virtual", label: "Virtual" },
+            { value: "hibrida", label: "Híbrida" },
+          ]}
+          onChange={(delivery) => onChange({ delivery })}
+        />
+        <FilterMenu
+          label="Ciclo"
+          anyLabel="Cualquier ciclo"
+          value={filters.cycle}
+          options={[
+            { value: "16", label: "16 semanas" },
+            { value: "8A", label: "Ciclo 8A" },
+            { value: "8B", label: "Ciclo 8B" },
+          ]}
+          onChange={(cycle) => onChange({ cycle })}
+        />
+        <FilterMenu
+          label="Nivel"
+          anyLabel="Cualquier nivel"
+          value={filters.level}
+          options={[
+            { value: "PRE", label: "Pregrado" },
+            { value: "POS", label: "Posgrado" },
+          ]}
+          onChange={(level) => onChange({ level })}
+        />
+        <FilterMenu
+          label="Sede"
+          anyLabel="Cualquier sede"
+          value={filters.campus}
+          options={[
+            { value: "bogota", label: "Bogotá" },
+            { value: "caribe", label: "Sede Caribe" },
+            { value: "medicina", label: "Centros de práctica de Medicina" },
+            { value: "externo", label: "Fuera de la Universidad" },
+          ]}
+          onChange={(campus) => onChange({ campus })}
+        />
+        {hasActiveFilters(filters) && (
+          <button
+            type="button"
+            onClick={() => onChange(NO_FILTERS)}
+            className="ml-auto px-1 text-xs font-semibold text-fg-muted underline-offset-2 hover:text-fg hover:underline"
+          >
+            Quitar filtros
+          </button>
+        )}
+      </div>
     </div>
   );
 }

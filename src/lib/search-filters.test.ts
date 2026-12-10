@@ -67,13 +67,48 @@ describe("filterCourses", () => {
   });
 });
 
+describe("credits, free day, time of day and campus", () => {
+  const courses = [
+    course("AAAA1000", [
+      section("1"),
+      section("2", {}, "FRIDAY"),
+      section("3", { meetings: [{ day: "MONDAY", start: "14:00:00", end: "15:20:00", location: "" }] }),
+      section("4", { meetings: [{ day: "MONDAY", start: "17:00:00", end: "18:20:00", location: "" }] }),
+      section("5", { campus: "SEDE CARIBE" }),
+      section("6", { campus: "PPAL-PRESENCIAL/VIRTUAL" }),
+    ]),
+    { ...course("BBBB4000", [section("7")]), credits: 4 },
+    { ...course("CCCC1000", [section("8")]), credits: 1 },
+  ];
+
+  it("filters by credits, with 4 meaning 4 or more", () => {
+    expect(nrcs(filterCourses(courses, { ...NO_FILTERS, credits: "4" }, null))).toEqual(["BBBB4000:7"]);
+    expect(nrcs(filterCourses(courses, { ...NO_FILTERS, credits: "1" }, null))).toEqual(["CCCC1000:8"]);
+  });
+
+  it("drops sections that meet on the day to keep free", () => {
+    expect(nrcs(filterCourses(courses, { ...NO_FILTERS, freeDay: "FRIDAY" }, null))[0]).toBe("AAAA1000:1,3,4,5,6");
+  });
+
+  it("keeps sections whose meetings all start in that part of the day", () => {
+    expect(nrcs(filterCourses(courses, { ...NO_FILTERS, timeOfDay: "tarde" }, null))).toEqual(["AAAA1000:3"]);
+    expect(nrcs(filterCourses(courses, { ...NO_FILTERS, timeOfDay: "noche" }, null))).toEqual(["AAAA1000:4"]);
+  });
+
+  it("groups campuses, with mixed main-campus sections counting as Bogotá", () => {
+    expect(nrcs(filterCourses(courses, { ...NO_FILTERS, campus: "caribe" }, null))).toEqual(["AAAA1000:5"]);
+    expect(nrcs(filterCourses(courses, { ...NO_FILTERS, campus: "bogota" }, null))[0]).toBe("AAAA1000:1,2,3,4,6");
+  });
+});
+
 describe("toSearchFilters", () => {
   it("restores valid values and drops the rest", () => {
-    expect(toSearchFilters({ withSeats: true, level: "POS", delivery: "nope", cycle: "8A" })).toEqual({
+    expect(toSearchFilters({ withSeats: true, level: "POS", delivery: "nope", cycle: "8A", credits: "4", campus: "luna" })).toEqual({
       ...NO_FILTERS,
       withSeats: true,
       level: "POS",
       cycle: "8A",
+      credits: "4",
     });
     expect(toSearchFilters(null)).toEqual(NO_FILTERS);
     expect(hasActiveFilters(NO_FILTERS)).toBe(false);

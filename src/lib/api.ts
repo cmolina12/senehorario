@@ -1,5 +1,6 @@
 // Browser-side client for this app's own API routes.
 
+import type { FitSource } from "./fit-sources";
 import type { Course } from "./types";
 
 async function get(url: string): Promise<Response> {
@@ -37,4 +38,12 @@ export function searchCourses(query: string, professor = ""): Promise<SearchResu
 
 export async function getCBUs(): Promise<Course[]> {
   return (await get("/api/courses/cbu")).json() as Promise<Course[]>;
+}
+
+/** Courses for "Encajan": every CBU, every course with an attribute, or one department. */
+export async function getFitCourses(source: FitSource): Promise<SearchResult> {
+  if (source.kind === "cbu") return { courses: await getCBUs(), truncated: false };
+  const params = new URLSearchParams(source.kind === "attr" ? { attr: source.code } : { department: source.code });
+  const res = await get(`/api/courses/fit?${params}`);
+  return { courses: (await res.json()) as Course[], truncated: res.headers.get("X-Results-Truncated") === "1" };
 }
