@@ -38,7 +38,7 @@ export function Prerequisites({ section }: { section: Pick<Section, "term" | "pt
   if (details === "error") {
     return (
       <Row label="Prerrequisitos">
-        <span className="text-fg-muted">No pudimos consultarlos</span>
+        No pudimos consultarlos
       </Row>
     );
   }
@@ -67,7 +67,7 @@ function Body({ details }: { details: api.CourseDetails }) {
         </button>
       ) : (
         <Row label="Prerrequisitos">
-          <span className="text-fg-secondary">Ninguno en la oferta</span>
+          Ninguno en la oferta
         </Row>
       )}
       {listed.length === 0 || !open ? null : tree ? (
