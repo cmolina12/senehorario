@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { OTHER_PROGRAMS, programName, quotaForMe, toggleMyProgram, toMyPrograms, type ProgramQuota } from "./reservations";
+import {
+  OTHER_PROGRAMS,
+  programName,
+  quotaForMe,
+  quotaKey,
+  quotaLabel,
+  toggleMyProgram,
+  toMyPrograms,
+  type ProgramQuota,
+} from "./reservations";
 
 const q = (code: string, available: number, max = available): ProgramQuota => ({ code, name: code, max, enrolled: max - available, available });
 // ECON1001 section 78452 for 2027-10, as the catalog splits it.
@@ -28,6 +37,28 @@ describe("quotaForMe", () => {
 
   it("is null when only listed programs may enroll", () => {
     expect(quotaForMe([q("MEDI", 30)], [ISIS])).toBeNull();
+  });
+});
+
+describe("faculty and level groups", () => {
+  // MISW4101 section 1 for 2027-10: 10 seats for any magíster in Ingeniería,
+  // 15 for ISIS, and none for everyone else.
+  const misw: ProgramQuota[] = [
+    { ...q(OTHER_PROGRAMS, 10), name: "OTRO", faculty: "INGENIERÍA", level: "MAGISTER" },
+    { ...q("ISIS", 15), name: "ING. DE SISTEMAS Y COMPUTACION" },
+    { ...q(OTHER_PROGRAMS, 0), name: "OTROS PROGRAMAS" },
+  ];
+
+  it("names each group and keeps the two OTRO groups apart", () => {
+    expect(misw.map(quotaLabel)).toEqual(["Maestrías de Ingeniería", "Ing. de sistemas y computacion", "Otros programas"]);
+    expect(new Set(misw.map(quotaKey)).size).toBe(3);
+  });
+
+  it("never treats a faculty or level group as everyone else's", () => {
+    expect(quotaForMe(misw, [ISIS])?.code).toBe("ISIS");
+    // Not ISIS, and the everyone-else group has no seats.
+    expect(quotaForMe(misw, [ECON])).toBeNull();
+    expect(quotaForMe(misw, [])).toBeNull();
   });
 });
 

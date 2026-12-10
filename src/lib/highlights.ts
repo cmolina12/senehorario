@@ -4,7 +4,7 @@
 
 import { dayName, plural, WEEK_DAYS } from "./format";
 import { recommendedScore, type ScheduleStats } from "./preferences";
-import { quotaForMe, type MyProgram, type ProgramQuota } from "./reservations";
+import { isBroadGroup, quotaForMe, type MyProgram, type ProgramQuota } from "./reservations";
 import { sectionKey, type DayOfWeek, type ScheduledSection } from "./types";
 
 interface Criterion {
@@ -147,6 +147,8 @@ export function programSeatNote(
     const q = quotas[sectionKey(section)];
     if (!Array.isArray(q) || q.length === 0) continue;
     const quota = quotaForMe(q, mine);
+    // A faculty or level group might be theirs; we can't tell, so don't warn.
+    if (!quota && q.some(isBroadGroup)) continue;
     const seats = quota?.available ?? -1;
     if (!tightest || seats < (tightest.quota?.available ?? -1)) tightest = { section, quota };
   }

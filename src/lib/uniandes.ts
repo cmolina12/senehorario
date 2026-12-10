@@ -157,6 +157,10 @@ async function fetchCatalog<T>(path: string, revalidate: number): Promise<T> {
 interface ApiQuota {
   cod_progra: string | null;
   nom_program: string | null;
+  cod_faculty?: string | null;
+  nom_faculty?: string | null;
+  cod_level?: string | null;
+  nom_level?: string | null;
   max_enrl: string | null;
   enrl: string | null;
   seats_avail: string | null;
@@ -173,6 +177,9 @@ export async function getReservations(term: string, nrc: string): Promise<Progra
     .map((q) => ({
       code: q.cod_progra!,
       name: cleanTitle(q.nom_program ?? q.cod_progra!),
+      // "OTRO" means the group isn't limited by faculty or level.
+      ...(q.cod_faculty && q.cod_faculty !== "OTRO" && { faculty: cleanTitle(q.nom_faculty ?? q.cod_faculty) }),
+      ...(q.cod_level && q.cod_level !== "OTRO" && { level: cleanTitle(q.nom_level ?? q.cod_level) }),
       max: parseIntSafe(q.max_enrl ?? ""),
       enrolled: parseIntSafe(q.enrl ?? ""),
       available: Math.max(0, parseIntSafe(q.seats_avail ?? "")),

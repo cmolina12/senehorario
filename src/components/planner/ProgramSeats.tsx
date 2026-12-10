@@ -1,7 +1,17 @@
 "use client";
 
 import { cn } from "@/lib/format";
-import { OTHER_PROGRAMS, programName, quotaForMe, type MyProgram } from "@/lib/reservations";
+import {
+  isBroadGroup,
+  isEveryoneElse,
+  OTHER_PROGRAMS,
+  programName,
+  quotaForMe,
+  quotaKey,
+  quotaLabel,
+  type MyProgram,
+  type ProgramQuota,
+} from "@/lib/reservations";
 import { sectionKey, type Section } from "@/lib/types";
 import { useReservations } from "./useReservations";
 
@@ -30,10 +40,12 @@ export function ProgramSeats({
   }
   if (quotas.length === 0) return null;
 
-  // Otros programas last: it's the group most students use.
-  const groups = [...quotas].sort((a, b) => Number(a.code === OTHER_PROGRAMS) - Number(b.code === OTHER_PROGRAMS));
+  const mine = quotaForMe(quotas, myPrograms);
+  // Single programs, then faculty or level groups, then everyone else, which
+  // most students use. Groups with no seats at all are left out.
+  const order = (q: ProgramQuota) => (isEveryoneElse(q) ? 2 : isBroadGroup(q) ? 1 : 0);
+  const groups = quotas.filter((q) => q.max > 0).sort((a, b) => order(a) - order(b));
   const total = groups.reduce((n, q) => n + q.max, 0) || 1;
-  const mine = quotaForMe(groups, myPrograms);
   const marked = groups.filter((q) => myPrograms.some((p) => p.code === q.code));
 
   return (
@@ -42,7 +54,7 @@ export function ProgramSeats({
       <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-inset" aria-hidden="true">
         {groups.map((q, i) => (
           <div
-            key={q.code}
+            key={quotaKey(q)}
             className={cn("relative h-full", i > 0 && "border-l-2 border-surface", q === mine ? "bg-accent/45" : "bg-border")}
             style={{ width: `${(q.max / total) * 100}%` }}
           >
@@ -68,15 +80,15 @@ export function ProgramSeats({
           return (
             // Fixed columns keep counts and buttons lined up from row to row.
             <li
-              key={q.code}
+              key={quotaKey(q)}
               className={cn(
                 "grid grid-cols-[0.5rem_minmax(0,1fr)_3.75rem_6.25rem] items-center gap-x-2.5 rounded-lg px-2 py-1 text-xs",
                 q === mine && "bg-accent-soft ring-1 ring-accent/40",
               )}
             >
               <span className={cn("size-2 rounded-full", q === mine ? "bg-accent" : "bg-fg-muted/60")} aria-hidden="true" />
-              <span className={cn("truncate", q === mine ? "font-semibold text-fg" : "text-fg-secondary")} title={programName(q.name)}>
-                {programName(q.name)}
+              <span className={cn("line-clamp-2 leading-snug", q === mine ? "font-semibold text-fg" : "text-fg-secondary")} title={quotaLabel(q)}>
+                {quotaLabel(q)}
               </span>
               <span className="text-right text-fg-secondary tabular-nums" aria-label={`${q.available} de ${q.max} cupos libres`}>
                 {q.available} de {q.max}
@@ -103,7 +115,7 @@ export function ProgramSeats({
 
       <p className={cn("text-xs", mine ? "text-fg-secondary" : "font-medium text-warning")}>
         {!mine
-          ? "Esta sección solo recibe a los programas de la lista."
+          ? "Esta sección solo recibe a los grupos de la lista."
           : marked.length > 1
             ? "Con doble programa, Banner decide de qué grupo sale tu cupo."
             : marked.length === 1
@@ -112,6 +124,12 @@ export function ProgramSeats({
                 ? "Tu programa no tiene cupos reservados aquí, así que usas los de otros programas."
                 : "Si tu programa no está en la lista, usas los cupos de otros programas. Marca el tuyo para verlo resaltado en todas las clases."}
       </p>
+      {groups.some(isBroadGroup) && (
+        <p className="text-xs text-fg-muted">
+          Un grupo por facultad o nivel incluye cualquier programa de esa facultad o nivel, así que el tuyo puede
+          entrar ahí.
+        </p>
+      )}
     </div>
   );
 }
