@@ -71,7 +71,14 @@ function Body({ details }: { details: api.CourseDetails }) {
         </Row>
       )}
       {listed.length === 0 || !open ? null : tree ? (
-        <RequirementView requirement={tree} />
+        <>
+          <RequirementView requirement={tree} />
+          {courseList(tree).some((c) => c.starred) && (
+            <p className="text-xs text-fg-muted">
+              * Así aparece en la oferta. En Banner suele indicar que puedes verla al mismo tiempo, confírmalo con tu programa.
+            </p>
+          )}
+        </>
       ) : (
         // Something we couldn't read: show the catalog's own words rather than guess.
         <p className="text-xs leading-relaxed text-fg-secondary">{sentence(listed.map((p) => p.descr).join(" Y "))}</p>
@@ -166,7 +173,10 @@ function Group({ items }: { items: Requirement[] }) {
 function CourseLine({ course }: { course: Extract<Requirement, { kind: "course" }> }) {
   return (
     <span className="flex min-w-0 items-baseline gap-2.5">
-      <span className="w-[4.25rem] shrink-0 text-xs font-semibold text-fg-secondary tabular-nums">{course.code}</span>
+      <span className="w-[4.25rem] shrink-0 text-xs font-semibold text-fg-secondary tabular-nums">
+        {course.code}
+        {course.starred && <span className="text-fg-muted">*</span>}
+      </span>
       {/* Requirement codes like INGL4 have no name; say what kind of thing they are. */}
       <span className={cn("truncate text-sm", course.name ? "text-fg" : "text-fg-muted")}>{course.name ?? requirementKind(course.code)}</span>
     </span>
@@ -200,3 +210,6 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
     </div>
   );
 }
+
+const courseList = (r: Requirement): Extract<Requirement, { kind: "course" }>[] =>
+  r.kind === "course" ? [r] : r.items.flatMap(courseList);
