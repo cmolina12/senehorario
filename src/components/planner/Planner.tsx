@@ -378,7 +378,6 @@ export function Planner() {
         pins={planner.pins}
         onTogglePin={planner.togglePin}
         profile={profile.profile}
-        onToggleProgram={profile.toggleProgram}
       />
 
       <PlansModal

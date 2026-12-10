@@ -275,6 +275,14 @@ function ProfileSection({ profile: { profile, update, toggleProgram }, term }: {
       .catch(() => {});
   }, [term]);
 
+  // Departments plus any program seen in a class's reserved seats this session.
+  const options = [
+    ...departments,
+    ...api
+      .programsSeen()
+      .filter((p) => !departments.some((d) => d.code === p.code))
+      .map((p) => ({ code: p.code, name: programName(p.name) })),
+  ];
   const typed = fold(query.trim());
   // Codes first ("isi" -> ISIS), then names that start a word, then any name match.
   const rank = (d: { code: string; name: string }) => {
@@ -284,7 +292,7 @@ function ProfileSection({ profile: { profile, update, toggleProgram }, term }: {
     return name.includes(typed) ? 2 : 3;
   };
   const matches = typed
-    ? departments
+    ? options
         .filter((d) => !profile.programs.some((p) => p.code === d.code) && rank(d) < 3)
         .sort((a, b) => rank(a) - rank(b))
         .slice(0, 5)
@@ -375,7 +383,7 @@ function ProfileSection({ profile: { profile, update, toggleProgram }, term }: {
           )}
           {typed && matches.length === 0 && departments.length > 0 && (
             <p className="mt-1 text-xs text-fg-muted">
-              No está en la lista. También puedes marcarlo con «Es mi programa» en los detalles de una clase.
+              No está en la lista. Si abres una clase que reserva cupos para tu programa, aparecerá aquí.
             </p>
           )}
         </div>

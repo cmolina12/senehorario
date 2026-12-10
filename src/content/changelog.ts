@@ -18,7 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12",
     tag: "Nuevo",
-    text: "Cuando una clase reserva cupos por programa, facultad o nivel, sus detalles muestran cuántos quedan en cada grupo y cuántos para otros programas. Elige tu nivel, facultad y programa en Preferencias (o marca tu programa desde una clase) y el resumen de la opción te avisará si se están acabando los cupos que de verdad puedes usar. En Encajan, los departamentos ahora aparecen con su nombre y los puedes buscar por él.",
+    text: "Cuando una clase reserva cupos por programa, facultad o nivel, sus detalles muestran cuántos quedan en cada grupo y cuántos para otros programas. Elige tu nivel, facultad y programa en Preferencias y el resumen de la opción te avisará si se están acabando los cupos que de verdad puedes usar. En Encajan, los departamentos ahora aparecen con su nombre y los puedes buscar por él.",
   },
   {
     date: "2026-12",

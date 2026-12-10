@@ -1,7 +1,7 @@
 // Browser-side client for this app's own API routes.
 
 import type { FitSource } from "./fit-sources";
-import type { ProgramQuota } from "./reservations";
+import { OTHER_PROGRAMS, type ProgramQuota } from "./reservations";
 import type { Course } from "./types";
 
 async function get(url: string): Promise<Response> {
@@ -49,6 +49,14 @@ export async function getFitCourses(source: FitSource): Promise<SearchResult> {
   return { courses: (await res.json()) as Course[], truncated: res.headers.get("X-Results-Truncated") === "1" };
 }
 
+// Programs that show up in reserved seats but not in the department list
+// (GOBI, EDIR…), so Preferencias can offer them once a class shows them.
+const seenPrograms = new Map<string, string>();
+
+/** Program codes and names seen in reserved seats this session. */
+export const programsSeen = (): { code: string; name: string }[] =>
+  [...seenPrograms].map(([code, name]) => ({ code, name }));
+
 // Reserved seats move during registration: reuse an answer for a couple of
 // minutes, so reopening a class or flipping options doesn't refetch it.
 const RESERVATIONS_TTL = 2 * 60 * 1000;
@@ -59,7 +67,12 @@ export function getReservations(term: string, nrc: string): Promise<ProgramQuota
   const key = `${term}-${nrc}`;
   const cached = reservations.get(key);
   if (cached && Date.now() - cached.at < RESERVATIONS_TTL) return cached.request;
-  const request = get(`/api/reservations?${new URLSearchParams({ term, nrc })}`).then((res) => res.json() as Promise<ProgramQuota[]>);
+  const request = get(`/api/reservations?${new URLSearchParams({ term, nrc })}`)
+    .then((res) => res.json() as Promise<ProgramQuota[]>)
+    .then((quotas) => {
+      for (const q of quotas) if (q.code !== OTHER_PROGRAMS) seenPrograms.set(q.code, q.name);
+      return quotas;
+    });
   reservations.set(key, { at: Date.now(), request });
   request.catch(() => reservations.delete(key));
   return request;
