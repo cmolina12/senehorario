@@ -25,19 +25,27 @@ const SEAT_COLORS = {
   full: "bg-danger",
 } as const;
 
-export function SeatMeter({ section }: { section: Section }) {
-  const level = seatLevel(section);
-  const ratio = section.totalSeats > 0 ? section.availableSeats / section.totalSeats : 0;
+/** The bar alone: full when seats are free, emptying as they fill, colored like the seat level. */
+export function SeatBar({ available, total, className }: { available: number; total: number; className?: string }) {
+  const level = seatLevel({ availableSeats: available, totalSeats: total });
+  const ratio = total > 0 ? available / total : 0;
   return (
-    <span className="inline-flex items-center gap-2 text-xs text-fg-secondary">
-      <span className="h-1.5 w-14 overflow-hidden rounded-full bg-surface-inset">
-        <span
-          className={cn("block h-full rounded-full", SEAT_COLORS[level])}
-          style={{ width: `${Math.max(ratio * 100, ratio > 0 ? 6 : 0)}%` }}
-        />
-      </span>
+    <span className={cn("block h-1.5 overflow-hidden rounded-full bg-surface-inset", className ?? "w-14")}>
+      <span
+        className={cn("block h-full rounded-full", SEAT_COLORS[level])}
+        style={{ width: `${Math.max(ratio * 100, ratio > 0 ? 6 : 0)}%` }}
+      />
+    </span>
+  );
+}
+
+export function SeatMeter({ section, large = false }: { section: Section; large?: boolean }) {
+  // In the details every value reads at one weight; the lists keep the bold count.
+  return (
+    <span className={cn("inline-flex items-center gap-2 text-fg-secondary", large ? "text-sm" : "text-xs")}>
+      <SeatBar available={section.availableSeats} total={section.totalSeats} />
       <span>
-        <span className="font-semibold text-fg">{section.availableSeats}</span>/{section.totalSeats} cupos
+        <span className={cn("text-fg", !large && "font-semibold")}>{section.availableSeats}</span>/{section.totalSeats} cupos
       </span>
     </span>
   );
@@ -67,12 +75,22 @@ export function SectionNotes({ section }: { section: Section }) {
  * Professor names linking to their Los Estudiantes profile (a best guess at
  * the URL), each with a search icon in case the guess misses.
  */
-export function ProfessorLinks({ professors, size = "sm" }: { professors: string[]; size?: "sm" | "xs" }) {
+export function ProfessorLinks({
+  professors,
+  size = "sm",
+  stacked = false,
+}: {
+  professors: string[];
+  size?: "sm" | "xs";
+  /** One name per line, in full, instead of a single truncated line. */
+  stacked?: boolean;
+}) {
   if (!professors?.length) return null;
   return (
-    <p className={cn("truncate text-fg-secondary", size === "xs" ? "text-xs" : "text-sm")}>
+    <p className={cn(stacked ? "flex flex-col gap-1 text-fg" : "truncate text-fg-secondary", size === "xs" ? "text-xs" : "text-sm")}>
       {professors.map((prof, i) => (
         <Fragment key={i}>
+          <span>
           <a
             href={professorUrl(prof)}
             target="_blank"
@@ -92,7 +110,8 @@ export function ProfessorLinks({ professors, size = "sm" }: { professors: string
           >
             <i className="bi bi-search text-[0.8em]" aria-hidden="true"></i>
           </a>
-          {i < professors.length - 1 && ", "}
+          </span>
+          {!stacked && i < professors.length - 1 && ", "}
         </Fragment>
       ))}
     </p>

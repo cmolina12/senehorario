@@ -186,6 +186,23 @@ export async function getReservations(term: string, nrc: string): Promise<Progra
     }));
 }
 
+export interface CourseDetails {
+  prereq: { code: string; descr: string }[];
+  restr: { type?: string; ind?: string; desc?: string[] }[];
+}
+
+/** A section's prerequisites and enrollment restrictions; they don't move during a term. */
+export async function getCourseDetails(term: string, ptrm: string, nrc: string): Promise<CourseDetails> {
+  const raw = await fetchCatalog<Partial<CourseDetails> | null>(
+    `/courseDetails?${new URLSearchParams({ term, ptrm, nrc })}`,
+    60 * 60,
+  );
+  return {
+    prereq: (Array.isArray(raw?.prereq) ? raw.prereq : []).filter((p) => typeof p?.code === "string"),
+    restr: Array.isArray(raw?.restr) ? raw.restr : [],
+  };
+}
+
 /** Department codes and names ("ISIS" -> "INGENIERIA DE SISTEMAS") for a term. */
 export async function getDepartments(term: string): Promise<{ code: string; name: string }[]> {
   const raw = await fetchCatalog<{ prefix?: string; name?: string }[]>(`/programs?term=${term}&ptrm=1`, 24 * 60 * 60);

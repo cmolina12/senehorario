@@ -90,3 +90,22 @@ export function getDepartments(term: string): Promise<{ code: string; name: stri
   }
   return request;
 }
+
+export interface CourseDetails {
+  prereq: { code: string; descr: string }[];
+  restr: { type?: string; ind?: string; desc?: string[] }[];
+}
+
+const details = new Map<string, Promise<CourseDetails>>();
+
+/** A section's prerequisites and restrictions; kept for the session. */
+export function getCourseDetails(term: string, ptrm: string, nrc: string): Promise<CourseDetails> {
+  const key = `${term}-${ptrm}-${nrc}`;
+  let request = details.get(key);
+  if (!request) {
+    request = get(`/api/course-details?${new URLSearchParams({ term, ptrm, nrc })}`).then((res) => res.json() as Promise<CourseDetails>);
+    details.set(key, request);
+    request.catch(() => details.delete(key));
+  }
+  return request;
+}
