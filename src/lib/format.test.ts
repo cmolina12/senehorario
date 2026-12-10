@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isClosedSection, seatLevel } from "./format";
+import { isClosedSection, seatLevel, splitCourseCode } from "./format";
 
 describe("seatLevel", () => {
   it("is full only when no seats are left", () => {
@@ -21,5 +21,12 @@ describe("isClosedSection", () => {
     expect(isClosedSection({ notes: "Curso únicamente válido para estudiantes MISIS. Sección cerrada. El proceso…" })).toBe(true);
     expect(isClosedSection({ notes: "Inscribir al mismo tiempo o antes el curso DISO1000" })).toBe(false);
     expect(isClosedSection({})).toBe(false);
+  });
+});
+
+describe("splitCourseCode", () => {
+  it("splits a course into what Banner's search asks for", () => {
+    expect(splitCourseCode("ISIS3007")).toEqual({ subject: "ISIS", number: "3007" });
+    expect(splitCourseCode("MBIO1100C")).toEqual({ subject: "MBIO", number: "1100C" });
   });
 });
