@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import * as api from "@/lib/api";
-import { parseRequirements, toRestriction, type Requirement } from "@/lib/prerequisites";
+import { parseRequirements, toRestriction, type Requirement, type Restriction } from "@/lib/prerequisites";
 import type { Section } from "@/lib/types";
 
 /**
@@ -57,8 +57,9 @@ function Body({ details }: { details: api.CourseDetails }) {
         <p className="text-fg-secondary">{listed.map((p) => p.descr.replace(/\s+/g, " ").trim()).join(" Y ")}</p>
       )}
       {restrictions.map((r) => (
-        <p key={r.label} className="text-xs text-fg-secondary">
-          <span className="font-semibold text-fg">{r.label}:</span> {r.only ? "solo" : "excepto"} {r.values.join(", ")}
+        <p key={r.label} className="flex items-start gap-1.5 text-xs text-fg-secondary">
+          <i className="bi bi-person-check mt-px" aria-hidden="true"></i>
+          <span>{restrictionText(r)}</span>
         </p>
       ))}
     </div>
@@ -67,50 +68,60 @@ function Body({ details }: { details: api.CourseDetails }) {
 
 /** Top level: says what's needed, then lists it. */
 function RequirementView({ requirement: r }: { requirement: Requirement }) {
-  if (r.kind === "course") return <CourseLine course={r} />;
-  if (r.kind === "all") {
-    return (
-      <div>
-        <p className="mb-1 text-xs text-fg-muted">Necesitas todos estos:</p>
-        <Stack items={r.items} />
-      </div>
-    );
-  }
+  if (r.kind === "course") return <Group items={[r]} />;
+  if (r.kind === "all") return <Captioned caption="Necesitas todos estos">{<Groups items={r.items} />}</Captioned>;
   // Alternatives that are single courses read as one list; whole paths read as options.
   if (r.items.every((x) => x.kind === "course")) {
-    return (
-      <div>
-        <p className="mb-1 text-xs text-fg-muted">Necesitas uno de estos:</p>
-        <Stack items={r.items} />
-      </div>
-    );
+    return <Captioned caption="Necesitas uno de estos">{<Group items={r.items} />}</Captioned>;
   }
   return (
-    <div className="space-y-2">
-      <p className="text-xs text-fg-muted">Cumple una de estas opciones:</p>
-      {r.items.map((option, i) => (
-        <div key={i} className="rounded-lg border border-border px-3 py-2">
-          <p className="mb-1 text-2xs font-semibold text-fg-muted">Opción {i + 1}</p>
-          <Stack items={option.kind === "all" ? option.items : [option]} />
+    <Captioned caption="Cumple una de estas opciones">
+      <div className="space-y-1.5">
+        {r.items.map((option, i) => (
+          <div key={i} className="rounded-lg bg-surface-inset px-3 py-2">
+            <p className="mb-1 text-2xs font-semibold tracking-wide text-fg-muted uppercase">Opción {i + 1}</p>
+            <Groups items={option.kind === "all" ? option.items : [option]} />
+          </div>
+        ))}
+      </div>
+    </Captioned>
+  );
+}
+
+function Captioned({ caption, children }: { caption: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <p className="text-xs text-fg-secondary">{caption}</p>
+      {children}
+    </div>
+  );
+}
+
+/** Groups that are all needed, split by a hairline. */
+function Groups({ items }: { items: Requirement[] }) {
+  return (
+    <div className="divide-y divide-border/70">
+      {items.map((item, i) => (
+        <div key={i} className="py-1 first:pt-0 last:pb-0">
+          <Group items={item.kind === "any" ? item.items : [item]} />
         </div>
       ))}
     </div>
   );
 }
 
-/** Items stacked are all needed; a group of alternatives inside says "uno de". */
-function Stack({ items }: { items: Requirement[] }) {
+/** Alternatives: every line after the first starts with a quiet "o". */
+function Group({ items }: { items: Requirement[] }) {
   return (
-    <ul className="space-y-1">
+    <ul>
       {items.map((item, i) => (
-        <li key={i} className="min-w-0">
+        <li key={i} className="flex min-w-0 items-baseline gap-1.5 py-0.5">
+          <span className="w-3 shrink-0 text-2xs text-fg-muted">{i > 0 ? "o" : ""}</span>
           {item.kind === "course" ? (
             <CourseLine course={item} />
           ) : (
-            <div className="border-l-2 border-border pl-3">
-              <p className="text-2xs text-fg-muted">{item.kind === "any" ? "Uno de:" : "Todos:"}</p>
-              <Stack items={item.items} />
-            </div>
+            // Rare: a nested Y inside alternatives; list its courses joined.
+            <span className="text-sm">{courseCodes(item).join(" y ")}</span>
           )}
         </li>
       ))}
@@ -120,9 +131,18 @@ function Stack({ items }: { items: Requirement[] }) {
 
 function CourseLine({ course }: { course: Extract<Requirement, { kind: "course" }> }) {
   return (
-    <span className="flex min-w-0 items-baseline gap-2">
-      <span className="shrink-0 font-semibold tabular-nums">{course.code}</span>
-      {course.name && <span className="truncate text-fg-secondary">{course.name}</span>}
+    <span className="flex min-w-0 items-baseline gap-2.5">
+      <span className="w-[4.25rem] shrink-0 text-xs font-semibold text-fg-secondary tabular-nums">{course.code}</span>
+      <span className="truncate text-sm text-fg">{course.name ?? ""}</span>
     </span>
   );
+}
+
+const courseCodes = (r: Requirement): string[] => (r.kind === "course" ? [r.code] : r.items.flatMap(courseCodes));
+
+/** "Solo para estudiantes de pregrado", "Solo para estudiantes de Economia, Gobierno…". */
+function restrictionText(r: Restriction): string {
+  const values = r.label === "Nivel" ? r.values.map((v) => v.toLowerCase()).join(" o ") : r.values.join(", ");
+  const who = r.label === "Nivel" || r.label === "Programa" ? `estudiantes de ${values}` : `${r.label.toLowerCase()}: ${values}`;
+  return r.only ? `Solo para ${who}` : `No disponible para ${who}`;
 }
