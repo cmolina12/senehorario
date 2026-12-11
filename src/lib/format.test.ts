@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isClosedSection, seatLevel, splitCourseCode } from "./format";
+import { isClosedSection, seatLevel } from "./format";
 
 describe("seatLevel", () => {
   it("is full only when no seats are left", () => {
@@ -24,9 +24,3 @@ describe("isClosedSection", () => {
   });
 });
 
-describe("splitCourseCode", () => {
-  it("splits a course into what Banner's search asks for", () => {
-    expect(splitCourseCode("ISIS3007")).toEqual({ subject: "ISIS", number: "3007" });
-    expect(splitCourseCode("MBIO1100C")).toEqual({ subject: "MBIO", number: "1100C" });
-  });
-});

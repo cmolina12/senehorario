@@ -174,9 +174,3 @@ export function seatLevel(section: Pick<Section, "availableSeats" | "totalSeats"
 }
 
 export const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-
-/** Banner asks for a course as Materia + Número: "ISIS3007" -> ISIS + 3007; "MBIO1100C" keeps its C. */
-export function splitCourseCode(code: string): { subject: string; number: string } {
-  const match = code.match(/^([A-Z]+)(.+)$/);
-  return match ? { subject: match[1], number: match[2] } : { subject: code, number: "" };
-}

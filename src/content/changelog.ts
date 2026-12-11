@@ -18,7 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12",
     tag: "Mejora",
-    text: "El panel de NRCs ahora te ayuda a planear en Banner: cada curso aparece como materia y número de curso, que es lo que pide la búsqueda del plan, con la sección y el NRC para elegir la correcta. Trae los pasos en Banner y te avisa qué complementarias van juntas. Para el día de la inscripción, la pestaña Inscribir tiene los NRC listos para copiar.",
+    text: "El panel de NRCs ahora te ayuda a planear en Banner: copia el código de cada curso para pegarlo en la búsqueda del plan, con la sección y el NRC para elegir la correcta. Trae los pasos en Banner y te avisa qué complementarias van juntas. Para el día de la inscripción, la pestaña Inscribir tiene los NRC listos para copiar.",
   },
   {
     date: "2026-12",

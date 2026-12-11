@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Popover } from "@/components/ui";
 import { courseColor } from "@/lib/calendar-events";
 import { copyText } from "@/lib/clipboard";
-import { cn, splitCourseCode, titleCase } from "@/lib/format";
+import { cn, titleCase } from "@/lib/format";
 import type { ScheduledSection } from "@/lib/types";
 
 type Mode = "plan" | "register";
@@ -13,8 +13,9 @@ const cycle = (s: ScheduledSection) => (s.ptrm === "8A" || s.ptrm === "8B" ? ` (
 
 /**
  * The option on screen, ready for Banner. Most students build a plan there
- * first (search by Materia and Número de curso, then pick the section), and
- * on registration day enter NRCs; each mode shows what that screen asks for.
+ * first (Planificar's "Buscar" field takes the course code, then you pick the
+ * section), and on registration day enter NRCs; each mode shows what that
+ * screen asks for.
  */
 export function NrcList({
   schedule,
@@ -41,12 +42,7 @@ export function NrcList({
 
   const allText =
     mode === "plan"
-      ? schedule
-          .map((s) => {
-            const { subject, number } = splitCourseCode(s.courseCode);
-            return `${subject} ${number} · Sección ${s.sectionId}${cycle(s)} · NRC ${s.nrc}`;
-          })
-          .join("\n")
+      ? schedule.map((s) => `${s.courseCode} · Sección ${s.sectionId}${cycle(s)} · NRC ${s.nrc}`).join("\n")
       : schedule.map((s) => `${s.courseCode} · Sección ${s.sectionId}${cycle(s)}: ${s.nrc}`).join("\n");
 
   return (
@@ -84,8 +80,8 @@ export function NrcList({
         {mode === "plan" ? (
           <ol className="mt-1.5 list-decimal space-y-1 pl-5">
             <li>En Banner, entra a Inscripción, elige el periodo y luego Seleccionar un plan.</li>
-            <li>En Planificar, escribe la materia y el número de curso, y busca.</li>
-            <li>Agrega la sección con el NRC que ves aquí.</li>
+            <li>En Planificar, pega el código del curso en Buscar. Banner puede tardar un poco en responder.</li>
+            <li>Entre los resultados, agrega la sección con el NRC que ves aquí.</li>
             <li>Al terminar, toca Guardar plan. El día de la inscripción puedes inscribirte desde ese plan.</li>
           </ol>
         ) : (
@@ -109,7 +105,6 @@ export function NrcList({
       <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
         {schedule.map((s) => {
           const key = `${s.term}-${s.nrc}`;
-          const { subject, number } = splitCourseCode(s.courseCode);
           return (
             <li key={key} className="flex items-center gap-2.5 py-2 pr-1.5 pl-3">
               <span
@@ -120,8 +115,7 @@ export function NrcList({
               <div className="min-w-0 flex-1">
                 {mode === "plan" ? (
                   <p className="text-sm">
-                    <span className="font-semibold">{subject}</span>{" "}
-                    <CopyChip label={number} done={copied === `${key}-n`} onCopy={() => copy(`${key}-n`, number)} title="Copiar número de curso" />
+                    <CopyChip label={s.courseCode} done={copied === `${key}-c`} onCopy={() => copy(`${key}-c`, s.courseCode)} title="Copiar código para Buscar" />
                     <span className="ml-1.5 text-xs text-fg-muted">
                       Sec. {s.sectionId}
                       {cycle(s)}
