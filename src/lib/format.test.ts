@@ -23,3 +23,4 @@ describe("isClosedSection", () => {
     expect(isClosedSection({})).toBe(false);
   });
 });
+
