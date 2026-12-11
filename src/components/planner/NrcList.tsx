@@ -40,7 +40,7 @@ export function NrcList({
   return (
     <Popover icon="bi-clipboard-check" label="NRCs" panelClassName="w-[22rem]">
       <p className="text-sm font-semibold">Llevar la opción {optionNumber} a Banner</p>
-      <dl className="mt-2 space-y-1 text-xs text-fg-secondary">
+      <dl className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-fg-secondary">
         <div>
           <dt className="inline font-semibold text-fg">Para planear:</dt>{" "}
           <dd className="inline">copia el código, pégalo en Buscar y agrega la sección que ves aquí.</dd>
@@ -48,7 +48,7 @@ export function NrcList({
         <div>
           <dt className="inline font-semibold text-fg">Para inscribir:</dt> <dd className="inline">copia el NRC y pégalo en su casilla.</dd>
         </div>
-        <div>
+        <div className="pt-0.5">
           <a
             href="/#banner"
             target="_blank"
@@ -62,7 +62,7 @@ export function NrcList({
 
 
       {pairs.length > 0 && (
-        <p className="mt-2 flex gap-1.5 text-xs text-fg-secondary">
+        <p className="mt-3 flex gap-1.5 border-t border-border pt-3 text-xs leading-relaxed text-fg-secondary">
           <i className="bi bi-link-45deg mt-px text-fg-muted" aria-hidden="true"></i>
           <span>{pairs.map((c) => `${c} y ${c}C`).join(", ")} van juntas: agrégalas en el mismo paso.</span>
         </p>
