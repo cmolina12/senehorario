@@ -48,25 +48,18 @@ export function NrcList({
         <div>
           <dt className="inline font-semibold text-fg">Para inscribir:</dt> <dd className="inline">copia el NRC y pégalo en su casilla.</dd>
         </div>
+        <div>
+          <a
+            href="/#banner"
+            target="_blank"
+            rel="noopener"
+            className="font-semibold text-fg-secondary underline decoration-border-strong underline-offset-2 hover:text-fg"
+          >
+            ¿Primera vez? Mira cómo
+          </a>
+        </div>
       </dl>
 
-      <details className="group mt-2 text-xs text-fg-secondary">
-        <summary className="flex cursor-pointer list-none items-center gap-1 font-semibold text-fg-secondary hover:text-fg">
-          <i className="bi bi-chevron-right text-2xs transition-transform group-open:rotate-90" aria-hidden="true"></i>
-          Paso a paso en Banner
-        </summary>
-        <p className="mt-1.5 font-semibold text-fg-secondary">Planear (antes de la inscripción)</p>
-        <ol className="mt-1 list-decimal space-y-1 pl-5">
-          <li>Entra a Inscripción, elige el periodo y luego Seleccionar un plan.</li>
-          <li>En Planificar, pega el código en Buscar. Banner puede tardar un poco.</li>
-          <li>Agrega la sección que ves aquí y, al terminar, toca Guardar plan.</li>
-        </ol>
-        <p className="mt-2 font-semibold text-fg-secondary">Inscribir (el día de tu inscripción)</p>
-        <ol className="mt-1 list-decimal space-y-1 pl-5">
-          <li>Inscríbete desde tu plan o abre la opción para ingresar NRC.</li>
-          <li>Pega un NRC por casilla, agrégalos al resumen y envía.</li>
-        </ol>
-      </details>
 
       {pairs.length > 0 && (
         <p className="mt-2 flex gap-1.5 text-xs text-fg-secondary">

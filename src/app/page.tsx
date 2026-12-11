@@ -200,8 +200,23 @@ export default async function LandingPage() {
                     para que las recorras en el calendario y elijas la tuya.
                   </FaqItem>
                   <FaqItem question="¿Senéhorario me inscribe los cursos?">
-                    No. Aquí planeas, y la inscripción la haces tú en <strong>Banner</strong>. Cuando
-                    tengas tu opción, usa <strong>NRCs → Copiar todos</strong> y pégalos en Banner.
+                    No. Aquí planeas, y la inscripción la haces tú en <strong>Banner</strong>, con lo que
+                    te da el panel <strong>NRCs</strong>.
+                  </FaqItem>
+                  <FaqItem question="¿Cómo paso mi horario a Banner?" id="banner">
+                    Abre <strong>NRCs</strong> en tu opción. Cada curso tiene dos botones para copiar: el
+                    código y el NRC.
+                    <br />
+                    <br />
+                    <strong>Para planear antes de la inscripción:</strong> en Banner entra a Inscripción,
+                    elige el periodo y luego Seleccionar un plan. En Planificar, pega el código del curso
+                    en Buscar (Banner puede tardar un poco), agrega la sección que te mostramos y, al
+                    terminar, toca Guardar plan.
+                    <br />
+                    <br />
+                    <strong>El día de tu inscripción:</strong> inscríbete desde ese plan, o abre la
+                    opción para ingresar NRC y pega uno por casilla. Agrégalos al resumen y envía. Si un
+                    curso tiene complementaria, agrega las dos en el mismo paso.
                   </FaqItem>
                   <FaqItem question="¿De dónde salen los datos y qué pasa si cambian?">
                     De la <strong>oferta oficial</strong> de la universidad, consultada en tiempo real.
@@ -357,9 +372,9 @@ function BannerMock() {
   );
 }
 
-function FaqItem({ question, children }: { question: string; children: React.ReactNode }) {
+function FaqItem({ question, id, children }: { question: string; id?: string; children: React.ReactNode }) {
   return (
-    <div className="faq-item">
+    <div className="faq-item scroll-mt-32" id={id}>
       <div className="faq-question">{question}</div>
       <div className="faq-answer">{children}</div>
     </div>
