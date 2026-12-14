@@ -138,10 +138,11 @@ export function gapCost(gap: number): number {
 function weekStats(sections: Section[], isRegular: (m: Meeting) => boolean) {
   const byDay = new Map<DayOfWeek, [number, number][]>();
   for (const s of sections) {
-    for (const m of s.meetings.filter(isRegular)) {
-      const list = byDay.get(m.day) ?? [];
-      list.push([toMinutes(m.start), toMinutes(m.end)]);
-      byDay.set(m.day, list);
+    for (const m of s.meetings) {
+      if (!isRegular(m)) continue;
+      const list = byDay.get(m.day);
+      if (list) list.push([toMinutes(m.start), toMinutes(m.end)]);
+      else byDay.set(m.day, [[toMinutes(m.start), toMinutes(m.end)]]);
     }
   }
 
@@ -160,7 +161,8 @@ function weekStats(sections: Section[], isRegular: (m: Meeting) => boolean) {
     const free: [number, number][] = [[0, intervals[0][0]]];
     let blocks = 1;
     let curEnd = intervals[0][1];
-    for (const [s, e] of intervals.slice(1)) {
+    for (let k = 1; k < intervals.length; k++) {
+      const [s, e] = intervals[k];
       if (s > curEnd) {
         blocks++;
         free.push([curEnd, s]);
@@ -238,25 +240,132 @@ export function recommendedScore(s: ScheduleStats): number {
   return s.hassle + (s.minSeats >= 1 && s.minSeats <= 3 ? WEIGHTS.lowSeats : 0);
 }
 
+const STATS_ORDER: Record<SortMode, (a: ScheduleStats, b: ScheduleStats) => number> = {
+  // A full section can't be enrolled as it stands, so those options go last.
+  default: (a, b) =>
+    Number(a.minSeats <= 0) - Number(b.minSeats <= 0) ||
+    recommendedScore(a) - recommendedScore(b) ||
+    a.gapMinutes - b.gapMinutes ||
+    b.minSeats - a.minSeats,
+  fewestGaps: (a, b) => a.gapMinutes - b.gapMinutes || a.days - b.days,
+  fewestDays: (a, b) => a.days - b.days || a.gapMinutes - b.gapMinutes,
+  lateStart: (a, b) => b.earliestStart - a.earliestStart || b.avgStart - a.avgStart,
+  earlyEnd: (a, b) => a.latestEnd - b.latestEnd || a.avgEnd - b.avgEnd,
+  mostSeats: (a, b) => b.minSeats - a.minSeats || b.totalSeats - a.totalSeats,
+};
+
+/** How `mode` orders two options by their stats: negative when `a` goes first. */
+export const compareStats = (mode: SortMode) => STATS_ORDER[mode];
+
 /** Orders options by the chosen mode. Stable, so ties keep generation order. */
 export function sortSchedules<T extends Section>(schedules: T[][], mode: SortMode): T[][] {
   const keyed = schedules.map((schedule, i) => ({ schedule, i, s: scheduleStats(schedule) }));
-  const cmp: Record<SortMode, (a: ScheduleStats, b: ScheduleStats) => number> = {
-    // A full section can't be enrolled as it stands, so those options go last.
-    default: (a, b) =>
-      Number(a.minSeats <= 0) - Number(b.minSeats <= 0) ||
-      recommendedScore(a) - recommendedScore(b) ||
-      a.gapMinutes - b.gapMinutes ||
-      b.minSeats - a.minSeats,
-    fewestGaps: (a, b) => a.gapMinutes - b.gapMinutes || a.days - b.days,
-    fewestDays: (a, b) => a.days - b.days || a.gapMinutes - b.gapMinutes,
-    lateStart: (a, b) => b.earliestStart - a.earliestStart || b.avgStart - a.avgStart,
-    earlyEnd: (a, b) => a.latestEnd - b.latestEnd || a.avgEnd - b.avgEnd,
-    mostSeats: (a, b) => b.minSeats - a.minSeats || b.totalSeats - a.totalSeats,
-  };
-  keyed.sort((a, b) => cmp[mode](a.s, b.s) || a.i - b.i);
+  const cmp = STATS_ORDER[mode];
+  keyed.sort((a, b) => cmp(a.s, b.s) || a.i - b.i);
   return keyed.map((k) => k.schedule);
 }
+
+/**
+ * The first thing `mode` sorts by, as one number where lower goes first. Its
+ * ties are broken by the rest of `compareStats`.
+ */
+export function primaryKey(mode: SortMode, s: ScheduleStats): number {
+  switch (mode) {
+    case "default":
+      return (s.minSeats <= 0 ? FULL_PENALTY : 0) + recommendedScore(s);
+    case "fewestGaps":
+      return s.gapMinutes;
+    case "fewestDays":
+      return s.days;
+    case "lateStart":
+      return -s.earliestStart;
+    case "earlyEnd":
+      return s.latestEnd;
+    case "mostSeats":
+      return -s.minSeats;
+  }
+}
+
+/** Puts every option with a full section after every option without one. */
+const FULL_PENALTY = 1e9;
+
+/**
+ * What an unfinished option already has for sure: its meetings that are
+ * certainly part of the regular week (they run for 4+ weeks or have no
+ * dates), split into the 8A week (index 0) and the 8B week (index 1).
+ * Adding sections can only grow each of these.
+ */
+export interface PartialStats {
+  /** Per week, per day (0–6): regular meetings that day. */
+  dayMeetings: [Int16Array, Int16Array];
+  /** Per week, per day: regular meetings that start before 7:00. */
+  earlyMeetings: [Int16Array, Int16Array];
+  /** Per week, per day: regular meetings that end after 18:20. */
+  lateMeetings: [Int16Array, Int16Array];
+  earliestStart: number;
+  latestEnd: number;
+  minSeats: number;
+}
+
+/** A section's meetings that count toward `PartialStats`, in minutes. */
+export function regularMeetings(section: Section): { day: number; start: number; end: number }[] {
+  return section.meetings
+    .filter((m) => spanDays(m) >= MIN_WEEKLY_SPAN_DAYS)
+    .map((m) => ({ day: DAY_INDEX[m.day], start: toMinutes(m.start), end: toMinutes(m.end) }));
+}
+
+/** Whether a meeting of this section counts as early or late in "Recomendado". */
+export const isEarly = (start: number) => start < EARLY_BEFORE;
+export const isLate = (end: number) => end > LATE_AFTER;
+
+/**
+ * A lower bound on `primaryKey` for every option that completes the partial
+ * one: no matter which sections come next, the finished option can't sort
+ * before it. Gaps and single-class days can shrink as classes are added, so
+ * they're left out; days, early and late days never shrink.
+ */
+export function primaryKeyBound(mode: SortMode, p: PartialStats): number {
+  switch (mode) {
+    case "default": {
+      let hassle = 0;
+      for (let w = 0; w < 2; w++) {
+        let h = 0;
+        for (let d = 0; d < 7; d++) {
+          if (p.dayMeetings[w][d] > 0) h += WEIGHTS.day;
+          if (p.earlyMeetings[w][d] > 0) h += WEIGHTS.earlyDay;
+          if (p.lateMeetings[w][d] > 0) h += WEIGHTS.lateDay;
+        }
+        hassle = Math.max(hassle, h);
+      }
+      // A section with 1–3 seats costs extra unless a full one joins, and then the option sorts last anyway.
+      if (p.minSeats <= 0) return FULL_PENALTY + hassle;
+      return hassle + (p.minSeats <= 3 ? WEIGHTS.lowSeats : 0);
+    }
+    case "fewestDays": {
+      let days = 0;
+      for (let w = 0; w < 2; w++) days = Math.max(days, p.dayMeetings[w].reduce((n, c) => n + (c > 0 ? 1 : 0), 0));
+      return days;
+    }
+    case "lateStart":
+      return Number.isFinite(p.earliestStart) ? -p.earliestStart : -Infinity;
+    case "earlyEnd":
+      return Number.isFinite(p.latestEnd) ? p.latestEnd : -Infinity;
+    case "mostSeats":
+      return Number.isFinite(p.minSeats) ? -p.minSeats : -Infinity;
+    case "fewestGaps":
+      return -Infinity;
+  }
+}
+
+const DAY_INDEX: Record<DayOfWeek, number> = {
+  MONDAY: 0,
+  TUESDAY: 1,
+  WEDNESDAY: 2,
+  THURSDAY: 3,
+  FRIDAY: 4,
+  SATURDAY: 5,
+  SUNDAY: 6,
+};
 
 /** Normalizes stored preferences (older or hand-edited data). */
 export function toPreferences(data: unknown): Preferences {

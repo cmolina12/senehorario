@@ -9,7 +9,6 @@ import { usePresence } from "@/lib/use-presence";
 import type { Highlight, OptionSummary } from "@/lib/highlights";
 import type { Preferences } from "@/lib/preferences";
 
-import { MAX_SCHEDULES } from "@/lib/scheduler";
 import { formatTerm } from "@/lib/terms";
 import type { ScheduledSection } from "@/lib/types";
 import { AgendaView } from "./AgendaView";
@@ -32,6 +31,10 @@ interface Props {
   optionCount: number;
   optionIndex: number;
   truncated: boolean;
+  /** The options are the best found within the time limit, not necessarily the best there are. */
+  approximate: boolean;
+  /** Options for the current courses are still being generated. */
+  searching: boolean;
   onOptionChange: (index: number) => void;
   schedule: ScheduledSection[] | null;
   events: EventInput[];
@@ -62,6 +65,8 @@ export function CalendarView({
   optionCount,
   optionIndex,
   truncated,
+  approximate,
+  searching,
   onOptionChange,
   schedule,
   events,
@@ -96,13 +101,26 @@ export function CalendarView({
               <Spinner className="size-3" /> Verificando cupos con la oferta actual…
             </p>
           ) : (
-            verifiedAt &&
-            courseCount > 0 && (
-              <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-fg-muted">
-                <i className="bi bi-check2-circle text-success" aria-hidden="true"></i>
-                Cupos y horarios verificados con la oferta oficial a las {clockTime(verifiedAt)}
-              </p>
-            )
+            // While options are generated, the search line takes this spot. Both
+            // fade only after a moment, so quick searches don't flash anything.
+            <div className="grid">
+              {verifiedAt && courseCount > 0 && (
+                <p
+                  className={cn(
+                    "mt-1 inline-flex items-center gap-1.5 text-xs text-fg-muted [grid-area:1/1]",
+                    searching && "animate-fade-out [animation-delay:300ms]",
+                  )}
+                >
+                  <i className="bi bi-check2-circle text-success" aria-hidden="true"></i>
+                  Cupos y horarios verificados con la oferta oficial a las {clockTime(verifiedAt)}
+                </p>
+              )}
+              {searching && (
+                <p className="mt-1 inline-flex animate-fade-in items-center gap-2 text-xs text-fg-muted [animation-delay:300ms] [grid-area:1/1]">
+                  <Spinner className="size-3" /> Buscando las mejores combinaciones…
+                </p>
+              )}
+            </div>
           )}
         </div>
 
@@ -136,7 +154,13 @@ export function CalendarView({
                 />
                 <span
                   className="min-w-28 px-1 text-center text-sm"
-                  title={truncated ? `Se muestran las primeras ${MAX_SCHEDULES} combinaciones` : undefined}
+                  title={
+                    approximate
+                      ? `Las ${optionCount} mejores combinaciones que encontramos, según tu orden. Hay tantas que no alcanzamos a revisarlas todas.`
+                      : truncated
+                        ? `Las ${optionCount} mejores combinaciones según tu orden`
+                        : undefined
+                  }
                 >
                   Opción{" "}
                   <span key={optionIndex} className="inline-block animate-bump font-extrabold">
@@ -182,18 +206,31 @@ export function CalendarView({
       )}
 
       {schedule && !error && (
-        <OptionInsights
-          highlights={highlights}
-          optionIndex={optionIndex}
-          summary={summary}
-        />
+        <div className={cn(searching && "opacity-60 transition-opacity delay-300")}>
+          <OptionInsights
+            highlights={highlights}
+            optionIndex={optionIndex}
+            summary={summary}
+          />
+        </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_hsl(var(--shadow-color)/0.04)]">
+      <div
+        className={cn(
+          "overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_hsl(var(--shadow-color)/0.04)]",
+          searching && schedule && "opacity-60 transition-opacity delay-300",
+        )}
+      >
         {error ? (
           <EmptyState icon="bi-exclamation-triangle" tone="danger" title="No hay horarios compatibles">
             {error}
           </EmptyState>
+        ) : courseCount > 0 && !schedule && searching ? (
+          <div className="animate-fade-in [animation-delay:300ms]">
+            <EmptyState icon="bi-calendar-week" title="Armando tus opciones">
+              <p>Estamos revisando las combinaciones de tus secciones.</p>
+            </EmptyState>
+          </div>
         ) : courseCount === 0 || !schedule ? (
           <EmptyState icon="bi-calendar-week" title="Tu semana aparecerá aquí">
             <p>Busca tus cursos y agrega las secciones que te sirvan. Generamos todas las combinaciones sin choques.</p>

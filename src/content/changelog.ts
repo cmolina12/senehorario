@@ -18,6 +18,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12",
     tag: "Mejora",
+    text: "Con cursos de muchas secciones hay cientos de miles de combinaciones. Antes veías las primeras 2.000, que casi siempre repetían las mismas secciones. Ahora ves las 2.000 mejores según el orden que elijas, y la página no se congela mientras las buscamos.",
+  },
+  {
+    date: "2026-12",
+    tag: "Mejora",
     text: "El panel de NRCs ahora sirve para planear en Banner y para inscribir: cada curso tiene su código para pegar en la búsqueda del plan y su NRC para el día de la inscripción, cada uno con su botón de copiar. Trae los pasos en Banner y te avisa qué complementarias van juntas.",
   },
   {
