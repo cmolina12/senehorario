@@ -5,25 +5,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/api";
 import { scheduleToEvents } from "@/lib/calendar-events";
-import { mainCodeOf, sectionsMismatch } from "@/lib/companions";
+import { mainCodeOf } from "@/lib/companions";
 import { buildSlots, normalizeGroups, type CourseGroups } from "@/lib/groups";
 import { normalizePins, slotSections, togglePin as togglePinIn, type Pins } from "@/lib/pins";
 import { describeChange, reconcileSelection, type FreshCourses, type PlanChange } from "@/lib/refresh";
 import { parseShareQuery, type SharedPlan } from "@/lib/share";
-import {
-  MAX_SCHEDULES,
-  explainNoSchedules,
-  generateAllSchedules,
-  mergeHalfSemesterPairs,
-  type NoScheduleReason,
-} from "@/lib/scheduler";
-import {
-  DEFAULT_PREFERENCES,
-  activeFilterCount,
-  sectionConflict,
-  sortSchedules,
-  type Preferences,
-} from "@/lib/preferences";
+import { optionsOf } from "@/lib/schedule-job";
+import type { NoScheduleReason } from "@/lib/scheduler";
+import { DEFAULT_PREFERENCES, activeFilterCount, sectionConflict, type Preferences } from "@/lib/preferences";
+import { requestSchedules } from "./scheduleWorker";
 import {
   loadActivePlan,
   loadPlanningState,
@@ -157,6 +147,10 @@ export function usePlanner() {
   const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION);
   const [schedules, setSchedules] = useState<ScheduledSection[][]>([]);
   const [truncated, setTruncated] = useState(false);
+  /** The options shown are the best found within the time budget, not necessarily the best there are. */
+  const [approximate, setApproximate] = useState(false);
+  /** Options for the current selection are still being generated. */
+  const [searching, setSearching] = useState(false);
   const [scheduleIndex, setScheduleIndex] = useState(0);
   const [scheduleError, setScheduleError] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<SelectedEventInfo | null>(null);
@@ -230,38 +224,54 @@ export function usePlanner() {
         ),
       );
       const blockedCodes = slots.filter((_, i) => candidates[i].length === 0).map((slot) => slot.join(" / "));
-      // A companion section only goes with its own main section (ECON2107 A with ECON2107C A1–A3).
-      const incompatible = (a: ScheduledSection, b: ScheduledSection) => sectionsMismatch(a, b, sel.meta);
-      const raw = blockedCodes.length > 0 ? [] : generateAllSchedules(candidates, MAX_SCHEDULES, incompatible);
-      const sorted = sortSchedules(mergeHalfSemesterPairs(raw), prefs.sort);
-      const validIndex = (i: number) => (i >= 0 && i < sorted.length ? i : 0);
-      let index = 0;
-      if (typeof preferred === "number") {
-        index = validIndex(preferred);
-      } else {
-        const [match, fallback] = Array.isArray(preferred) ? [preferred, 0] : [preferred.match, preferred.fallback];
-        const signature = scheduleSignature(match);
-        const found = sorted.findIndex((s) => scheduleSignature(s) === signature);
-        index = found >= 0 ? found : validIndex(fallback);
-      }
 
-      let error = "";
+      const show = (options: ScheduledSection[][], error: string, more: boolean, complete: boolean) => {
+        const validIndex = (i: number) => (i >= 0 && i < options.length ? i : 0);
+        let index = 0;
+        if (typeof preferred === "number") {
+          index = validIndex(preferred);
+        } else {
+          const [match, fallback] = Array.isArray(preferred) ? [preferred, 0] : [preferred.match, preferred.fallback];
+          const signature = scheduleSignature(match);
+          const found = options.findIndex((s) => scheduleSignature(s) === signature);
+          index = found >= 0 ? found : validIndex(fallback);
+        }
+        setSchedules(options);
+        setTruncated(more);
+        setApproximate(!complete);
+        setSearching(false);
+        setScheduleIndex(index);
+        scheduleIndexRef.current = index;
+        setScheduleError(error);
+        persist(sel, index, options[index]);
+      };
+
+      if (codes.length === 0) {
+        show([], "", false, true);
+        return;
+      }
       if (blockedCodes.length > 0) {
-        error = `Ninguna sección de ${blockedCodes.join(", ")} cumple tus preferencias. Ajusta los horarios, días libres o bloques en Preferencias.`;
-      } else if (codes.length > 0 && raw.length === 0) {
-        const message = noSchedulesMessage(
-          explainNoSchedules(candidates, incompatible),
-          slots.map((slot) => slot.join(" / ")),
-        );
-        error = activeFilterCount(prefs) > 0 ? `${message} También puedes relajar tus preferencias.` : message;
+        const error = `Ninguna sección de ${blockedCodes.join(", ")} cumple tus preferencias. Ajusta los horarios, días libres o bloques en Preferencias.`;
+        show([], error, false, true);
+        return;
       }
 
-      setSchedules(sorted);
-      setTruncated(raw.length >= MAX_SCHEDULES);
-      setScheduleIndex(index);
-      scheduleIndexRef.current = index;
-      setScheduleError(error);
-      persist(sel, index, sorted[index]);
+      // Generation runs in a worker, and only the newest selection's result is
+      // shown. Save the selection now so it survives closing the tab meanwhile.
+      const requested = version.current;
+      setSearching(true);
+      if (typeof preferred === "number") persist(sel, preferred);
+      else if (Array.isArray(preferred)) persist(sel, 0, preferred);
+      else persist(sel, preferred.fallback, preferred.match);
+      void requestSchedules({ candidates, meta: sel.meta, mode: prefs.sort }).then((result) => {
+        if (!result || version.current !== requested) return;
+        let error = "";
+        if (result.reason) {
+          const message = noSchedulesMessage(result.reason, slots.map((slot) => slot.join(" / ")));
+          error = activeFilterCount(prefs) > 0 ? `${message} También puedes relajar tus preferencias.` : message;
+        }
+        show(optionsOf(result, candidates), error, result.more, result.complete);
+      });
     },
     [persist],
   );
@@ -599,6 +609,8 @@ export function usePlanner() {
     totalCredits,
     schedules,
     truncated,
+    approximate,
+    searching,
     scheduleIndex,
     currentSchedule,
     events,

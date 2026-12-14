@@ -53,7 +53,7 @@ flowchart LR
 ```
 
 - **La oferta siempre está en vivo.** Tres rutas de API (`/api/courses`, `/api/courses/cbu`, `/api/courses/fit`) consultan el catálogo público de Uniandes. Solo el conteo de CBUs de la página de inicio (6 horas) y las listas de «Encajan» por atributo o departamento (5 minutos) se guardan en caché.
-- **Los horarios se generan en el navegador** (backtracking con un espacio por curso o por grupo «elige uno»), así que cada cambio es instantáneo. El límite es de 2.000 combinaciones para que la página siga respondiendo.
+- **Los horarios se generan en el navegador**, en un Web Worker para que la página siga respondiendo. Es un backtracking con un espacio por curso o por grupo «elige uno» que descarta una rama apenas algún curso se queda sin secciones compatibles, y guarda las 2.000 mejores combinaciones según el orden elegido, sin revisar las ramas que no pueden mejorarlas. Si hay demasiadas para revisarlas todas en poco más de un segundo, muestra las mejores que encontró.
 
 > [!TIP]
 > **Tus datos se quedan en tu navegador.** No hay cuentas ni base de datos: la selección, los planes y las preferencias viven en `localStorage`, y los links para compartir solo llevan el periodo, los códigos de los cursos y los NRCs. El sitio usa Google Analytics para contar visitas y ver qué partes se usan; las URLs se le reportan sin parámetros (salvo `utm_*`), así que los planes compartidos no llegan a la analítica.
@@ -109,6 +109,8 @@ src/
   lib/
     uniandes.ts               cliente de la oferta + transformación (solo servidor)
     scheduler.ts              detección de choques y generación de horarios
+    schedule-search.ts        búsqueda de las mejores combinaciones (poda y límite de tiempo)
+    schedule.worker.ts        corre la búsqueda fuera del hilo principal
     groups.ts                 grupos «elige uno» → espacios de generación
     preferences.ts            filtros, tiempo bloqueado y orden
     refresh.ts                revisión de planes guardados contra la oferta

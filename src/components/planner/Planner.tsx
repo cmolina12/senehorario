@@ -317,6 +317,8 @@ export function Planner() {
             optionCount={schedules.length}
             optionIndex={scheduleIndex}
             truncated={planner.truncated}
+            approximate={planner.approximate}
+            searching={planner.searching}
             onOptionChange={goToSchedule}
             schedule={planner.currentSchedule}
             events={events}
