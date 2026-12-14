@@ -10,10 +10,19 @@ import { sectionKey, type Meeting, type ScheduledSection, type Section } from ".
  */
 export const MAX_SCHEDULES = 2000;
 
+// The catalog uses a few dozen distinct times, and ranking options parses
+// them millions of times, so each one is parsed once.
+const minutesOf = new Map<string, number>();
+
 /** "HH:mm" or "HH:mm:ss" -> minutes since midnight. */
 export function toMinutes(time: string): number {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + (m || 0);
+  let minutes = minutesOf.get(time);
+  if (minutes === undefined) {
+    const [h, m] = time.split(":").map(Number);
+    minutes = h * 60 + (m || 0);
+    minutesOf.set(time, minutes);
+  }
+  return minutes;
 }
 
 /**
