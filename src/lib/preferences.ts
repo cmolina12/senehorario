@@ -2,7 +2,7 @@
 // days to keep free, and blocked time (work, lunch, sports…).
 
 import { meetingsOverlap, toMinutes } from "./scheduler";
-import type { DayOfWeek, Meeting, Section } from "./types";
+import { hasNoTime, type DayOfWeek, type Meeting, type Section } from "./types";
 
 export type SortMode = "default" | "fewestGaps" | "fewestDays" | "lateStart" | "earlyEnd" | "mostSeats";
 
@@ -61,6 +61,7 @@ export function sectionConflict(section: Section, p: Preferences): string | null
 
 /** Measured over the regular week: one-off sessions and short rotations don't count. */
 export interface ScheduleStats {
+  unknownTimes: number;
   /** Distinct days with classes. */
   days: number;
   /** Every day with classes in some week of the semester. */
@@ -214,6 +215,7 @@ export function scheduleStats(sections: Section[]): ScheduleStats {
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
   const worst = weeks.reduce((a, b) => (b.hassle > a.hassle ? b : a));
   return {
+    unknownTimes: sections.filter(hasNoTime).length,
     days: Math.max(...weeks.map((w) => w.days)),
     weekDays: [...new Set(weeks.flatMap((w) => w.dayList))],
     gapMinutes: Math.max(...weeks.map((w) => w.gapMinutes)),
@@ -243,7 +245,6 @@ export function recommendedScore(s: ScheduleStats): number {
 const STATS_ORDER: Record<SortMode, (a: ScheduleStats, b: ScheduleStats) => number> = {
   // A full section can't be enrolled as it stands, so those options go last.
   default: (a, b) =>
-    Number(a.minSeats <= 0) - Number(b.minSeats <= 0) ||
     recommendedScore(a) - recommendedScore(b) ||
     a.gapMinutes - b.gapMinutes ||
     b.minSeats - a.minSeats,
@@ -255,12 +256,19 @@ const STATS_ORDER: Record<SortMode, (a: ScheduleStats, b: ScheduleStats) => numb
 };
 
 /** How `mode` orders two options by their stats: negative when `a` goes first. */
-export const compareStats = (mode: SortMode) => STATS_ORDER[mode];
+export const compareStats = (mode: SortMode) => (a: ScheduleStats, b: ScheduleStats) => {
+  if (mode === "default") {
+    const full = Number(a.minSeats <= 0) - Number(b.minSeats <= 0);
+    if (full) return full;
+  }
+  if (mode !== "mostSeats" && a.unknownTimes !== b.unknownTimes) return a.unknownTimes - b.unknownTimes;
+  return STATS_ORDER[mode](a, b);
+};
 
 /** Orders options by the chosen mode. Stable, so ties keep generation order. */
 export function sortSchedules<T extends Section>(schedules: T[][], mode: SortMode): T[][] {
   const keyed = schedules.map((schedule, i) => ({ schedule, i, s: scheduleStats(schedule) }));
-  const cmp = STATS_ORDER[mode];
+  const cmp = compareStats(mode);
   keyed.sort((a, b) => cmp(a.s, b.s) || a.i - b.i);
   return keyed.map((k) => k.schedule);
 }
@@ -270,6 +278,8 @@ export function sortSchedules<T extends Section>(schedules: T[][], mode: SortMod
  * ties are broken by the rest of `compareStats`.
  */
 export function primaryKey(mode: SortMode, s: ScheduleStats): number {
+  // A known schedule could beat this one regardless of its measured hours.
+  if (mode !== "mostSeats" && s.unknownTimes) return Infinity;
   switch (mode) {
     case "default":
       return (s.minSeats <= 0 ? FULL_PENALTY : 0) + recommendedScore(s);

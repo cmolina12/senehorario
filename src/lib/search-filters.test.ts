@@ -123,3 +123,10 @@ it("preserves hidden main sections for companion matching without trusting parti
   expect(visible.sectionIds).toEqual(["A", "B"]);
   expect(filterCourses([{ ...main, sectionIds: null }], filters, null)[0].sectionIds).toBeNull();
 });
+
+it("does not interpret missing or evening-only session times as mornings", () => {
+  const evening = { day: "FRIDAY" as const, start: "18:00", end: "19:00", location: "" };
+  const pool = [course("C", [section("1", { meetings: [] }), section("2", { meetings: [], sessions: [evening] })])];
+  expect(filterCourses(pool, NO_FILTERS, null)[0].sections).toHaveLength(2);
+  expect(filterCourses(pool, { ...NO_FILTERS, timeOfDay: "manana" }, null)).toEqual([]);
+});

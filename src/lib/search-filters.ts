@@ -85,8 +85,10 @@ function matches(section: Section, f: SearchFilters, others: ScheduledSection[] 
     const half = section.ptrm === "8A" || section.ptrm === "8B";
     if (f.cycle === "16" ? half : section.ptrm !== f.cycle) return false;
   }
-  if (f.freeDay && section.meetings.some((m) => m.day === f.freeDay)) return false;
-  if (f.timeOfDay && !section.meetings.every((m) => TIME_OF_DAY[f.timeOfDay as Exclude<TimeOfDayFilter, "">](m.start))) return false;
+  const times = section.sessions?.length ? [...section.meetings, ...section.sessions] : section.meetings;
+  if (f.freeDay && times.some((m) => m.day === f.freeDay)) return false;
+  const matchesTime = f.timeOfDay && TIME_OF_DAY[f.timeOfDay];
+  if (matchesTime && (!times.length || !times.every((m) => matchesTime(m.start)))) return false;
   if (f.campus && campusGroup(section.campus) !== f.campus) return false;
   if (others && !fitsInSchedule(section, others)) return false;
   return true;

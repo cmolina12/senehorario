@@ -89,3 +89,16 @@ describe("programSeatNote", () => {
     expect(programSeatNote([a, b], { "202710-1": [quota("ECON", 8)], "202710-2": [] }, ECON)).toBeNull();
   });
 });
+
+it("keeps untimed options without awarding them a time advantage", async () => {
+  const { findBestSchedules } = await import("./schedule-search");
+  const untimed = section("4", []);
+  const known = compact[0];
+  const stats = [scheduleStats([untimed]), scheduleStats([known])];
+  expect(optionHighlights(stats).some((h) => h.index === 0)).toBe(false);
+  expect(optionSummary([untimed], stats[0]).notes[0].text).toMatch(/sin horario/);
+  for (const mode of ["default", "earlyEnd", "fewestDays", "fewestGaps", "lateStart"] as const) {
+    expect(findBestSchedules([[untimed, known]], { mode, limit: 1 }).schedules).toEqual([[known]]);
+  }
+  expect(findBestSchedules([[untimed]], { mode: "default" }).schedules).toEqual([[untimed]]);
+});

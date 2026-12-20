@@ -69,3 +69,5 @@ export const sectionKey = (s: Pick<Section, "term" | "nrc">) => `${s.term}-${s.n
 
 export type SelectedSections = Record<string, Section[]>;
 export type SelectedMeta = Record<string, CourseMeta>;
+
+export const hasNoTime = (s: Section) => !s.meetings.length && !s.sessions?.length;

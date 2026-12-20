@@ -3,27 +3,17 @@
 // same numbers the sort orders use.
 
 import { dayName, plural, WEEK_DAYS } from "./format";
-import { recommendedScore, type ScheduleStats } from "./preferences";
+import { compareStats, type ScheduleStats, type SortMode } from "./preferences";
 import { isProfileEmpty, profileMissesBroad, quotaForMe, type Profile, type ProgramQuota } from "./reservations";
 import { sectionKey, type DayOfWeek, type ScheduledSection } from "./types";
 
-interface Criterion {
-  label: string;
-  /** Lower is better. */
-  key: (s: ScheduleStats) => number;
-}
-
-const CRITERIA: Criterion[] = [
-  {
-    label: "Recomendada",
-    // Same order as the "Recomendado" sort, tie-breaks included.
-    key: (s) => (s.minSeats <= 0 ? 1e13 : 0) + recommendedScore(s) * 1e7 + s.gapMinutes * 1e3 - Math.min(s.minSeats, 999),
-  },
-  { label: "Menos días", key: (s) => s.days * 10_000 + s.gapMinutes },
-  { label: "Menos huecos", key: (s) => s.gapMinutes * 100 + s.days },
-  { label: "Sales más temprano", key: (s) => s.latestEnd * 10_000 + s.avgEnd },
-  { label: "Empiezas más tarde", key: (s) => -(s.earliestStart * 10_000 + s.avgStart) },
-  { label: "Cupos más holgados", key: (s) => -(s.minSeats * 100_000 + s.totalSeats) },
+const CRITERIA: { label: string; mode: SortMode }[] = [
+  { label: "Recomendada", mode: "default" },
+  { label: "Menos días", mode: "fewestDays" },
+  { label: "Menos huecos", mode: "fewestGaps" },
+  { label: "Sales más temprano", mode: "earlyEnd" },
+  { label: "Empiezas más tarde", mode: "lateStart" },
+  { label: "Cupos más holgados", mode: "mostSeats" },
 ];
 
 export interface Highlight {
@@ -39,11 +29,11 @@ export interface Highlight {
 export function optionHighlights(stats: ScheduleStats[]): Highlight[] {
   if (stats.length < 2) return [];
   const byIndex = new Map<number, string[]>();
-  for (const { label, key } of CRITERIA) {
-    const values = stats.map(key);
-    const best = Math.min(...values);
-    if (values.every((v) => v === best)) continue;
-    const index = values.indexOf(best);
+  for (const { label, mode } of CRITERIA) {
+    const compare = compareStats(mode);
+    const index = stats.reduce((best, s, i) => compare(s, stats[best]) < 0 ? i : best, 0);
+    if (mode !== "mostSeats" && stats[index].unknownTimes) continue;
+    if (stats.every((s) => compare(s, stats[index]) === 0)) continue;
     byIndex.set(index, [...(byIndex.get(index) ?? []), label]);
   }
   return [...byIndex].map(([index, labels]) => ({ index, labels }));
@@ -88,6 +78,9 @@ const shortDay = (d: DayOfWeek) => dayName(d).slice(0, 3).toLowerCase();
 export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): OptionSummary {
   const stats: SummaryStat[] = [];
   const notes: SummaryNote[] = [];
+  if (s.unknownTimes) {
+    notes.push({ icon: "bi-clock-history", warn: true, text: "Hay secciones sin horario. No se pueden descartar todos los choques." });
+  }
   for (const code of combinedCourses(schedule)) {
     notes.push({ icon: "bi-exclamation-triangle", warn: true, text: cycleWarning(code) });
   }
