@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/format";
+import { useModalFocus } from "@/lib/use-modal-focus";
 import { usePresence } from "@/lib/use-presence";
 import { EmptyState, IconButton } from "@/components/ui";
 import { persistSavedPlans, toSnapshot, type PlanSnapshot, type SavedPlans } from "@/lib/storage";
@@ -46,6 +47,7 @@ export function PlansModal({
   onClose,
 }: Props) {
   const { rendered, closing } = usePresence(open ? true : null);
+  const dialogRef = useModalFocus(open);
   const [name, setName] = useState("");
   const [planError, setPlanError] = useState("");
 
@@ -124,6 +126,8 @@ export function PlansModal({
         "fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4",
         closing && "pointer-events-none",
       )}
+      ref={dialogRef}
+      inert={closing}
       role="dialog"
       aria-modal="true"
       aria-labelledby="plans-title"
@@ -158,7 +162,7 @@ export function PlansModal({
           >
             <input
               type="text"
-              autoFocus
+              data-initial-focus
               className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm placeholder:text-fg-muted focus:border-accent focus:ring-3 focus:ring-accent/25 focus:outline-none"
               placeholder={canSave ? "Nombre para el plan actual" : "Agrega cursos para guardar un plan"}
               aria-label="Nombre del plan"

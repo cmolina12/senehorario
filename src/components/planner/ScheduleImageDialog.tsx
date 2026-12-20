@@ -7,6 +7,7 @@ import { buildImageModel } from "@/lib/schedule-image";
 import { renderScheduleImage, type ImageFormat } from "@/lib/schedule-image-draw";
 import { formatTerm } from "@/lib/terms";
 import type { ScheduledSection } from "@/lib/types";
+import { useModalFocus } from "@/lib/use-modal-focus";
 import { usePresence } from "@/lib/use-presence";
 
 interface Props {
@@ -27,6 +28,7 @@ const FORMATS: { value: ImageFormat; label: string; hint: string }[] = [
 /** Preview and share/copy/download a PNG of the option on screen. */
 export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term, optionNumber, credits }: Props) {
   const { rendered, closing } = usePresence(open ? true : null);
+  const dialogRef = useModalFocus(open);
   const [format, setFormat] = useState<ImageFormat>("story");
   const [includeNrcs, setIncludeNrcs] = useState(false);
   const [preview, setPreview] = useState<{
@@ -110,6 +112,8 @@ export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term
   return (
     <div
       className={cn("fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4", closing && "pointer-events-none")}
+      ref={dialogRef}
+      inert={closing}
       role="dialog"
       aria-modal="true"
       aria-labelledby="image-title"

@@ -13,3 +13,5 @@ Run locally with `npm run dev` on /planning. Use a disposable browser profile fo
 - **M5** Load a saved plan online, wait for verification, then switch offline and load another. The previous success timestamp must disappear. Reconnect and reload. Adding another section must invalidate verification, while browsing options must retain it.
 
 - **M11** Choose a profile and an option. After five minutes away, return to the tab. Confirm the active fit source and the same NRCs reload once, then switch tabs immediately and confirm no extra requests.
+
+- **M13** Open Mis planes (with and without courses), a section and Crear imagen using the keyboard. Verify focus starts inside each dialog, Tab and Shift+Tab cycle within it and Escape restores focus to the opener, including Compartir after the image closes.

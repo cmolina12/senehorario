@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { cn } from "@/lib/format";
+import { useModalFocus } from "@/lib/use-modal-focus";
 import { usePresence } from "@/lib/use-presence";
 import { IconButton } from "@/components/ui";
 import {
@@ -39,6 +40,7 @@ export function DetailsDrawer({
 }) {
   // Keep the last event on screen while the drawer slides out.
   const { rendered: event, closing } = usePresence(openEvent);
+  const dialogRef = useModalFocus(!!openEvent);
   useEffect(() => {
     if (!event) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -53,7 +55,14 @@ export function DetailsDrawer({
   const pinned = pins[courseCode] === section.nrc;
 
   return (
-    <div className={cn("fixed inset-0 z-50", closing && "pointer-events-none")} role="dialog" aria-modal="true" aria-label={`Detalles de ${event.courseCode}`}>
+    <div
+      ref={dialogRef}
+      inert={closing}
+      className={cn("fixed inset-0 z-50", closing && "pointer-events-none")}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Detalles de ${event.courseCode}`}
+    >
       <div
         className={cn("absolute inset-0 bg-black/30 backdrop-blur-[1px]", closing ? "animate-fade-out" : "animate-fade-in")}
         onClick={onClose}

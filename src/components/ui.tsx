@@ -107,7 +107,12 @@ export function useDismissable(inside?: React.RefObject<HTMLElement | null>) {
   }, [open, inside]);
 
   const { rendered, closing } = usePresence(open ? true : null, 140);
-  return { open, setOpen, ref, rendered: !!rendered, closing };
+  const close = () => {
+    // A dialog opened by a menu action must return to the persistent trigger.
+    ref.current?.querySelector("button")?.focus();
+    setOpen(false);
+  };
+  return { open, setOpen, ref, rendered: !!rendered, closing, close };
 }
 
 export interface MenuItem {
@@ -187,7 +192,7 @@ export function Popover({
   children: React.ReactNode | ((close: () => void) => React.ReactNode);
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const { open, setOpen, ref, rendered, closing } = useDismissable(panelRef);
+  const { open, setOpen, ref, rendered, closing, close } = useDismissable(panelRef);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -249,7 +254,7 @@ export function Popover({
               panelClassName,
             )}
           >
-            {typeof children === "function" ? children(() => setOpen(false)) : children}
+            {typeof children === "function" ? children(close) : children}
           </div>,
           document.body,
         )}
