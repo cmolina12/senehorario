@@ -97,3 +97,16 @@ it("reports failed storage writes to callers", () => {
     warn.mockRestore();
   }
 });
+
+it("rejects imports that would break calendar rendering or ranking", () => {
+  const [m] = section.meetings;
+  for (const patch of [
+    { sectionId: undefined }, { meetings: [{ ...m, location: undefined }] },
+    { meetings: [{ ...m, day: "MARS" }] }, { meetings: [{ ...m, start: "23:70" }] },
+    { sessions: [m] }, { sessions: [{ ...m, startDate: "2027-02-31", endDate: "2027-02-31" }] },
+    { professors: [null] }, { availableSeats: "1" },
+  ]) {
+    expect(toSnapshot({ selectedSectionsByCourse: { A: [{ ...section, ...patch }] }, selectedCoursesMeta: {} })).toBeNull();
+  }
+  expect(toSnapshot({ selectedSectionsByCourse: { A: [section] }, selectedCoursesMeta: { A: { title: [] } } })).toBeNull();
+});

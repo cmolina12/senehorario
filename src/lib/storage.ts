@@ -3,6 +3,8 @@
 // keep working. (Old snapshots also carry `scheduleOptions`; it is ignored
 // because schedules are regenerated from the selected sections.)
 
+import { validDate, validTime } from "./date-time";
+import { WEEK_DAYS } from "./format";
 import { toGroups } from "./groups";
 import { toPins, type Pins } from "./pins";
 import { toPreferences, type Preferences } from "./preferences";
@@ -57,18 +59,32 @@ function write(key: string, value: unknown) {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 
-const isMeetingList = (v: unknown) =>
-  Array.isArray(v) &&
-  v.every((m) => isObject(m) && typeof m.day === "string" && typeof m.start === "string" && typeof m.end === "string");
+const strings = (v: unknown) => Array.isArray(v) && v.every((item) => typeof item === "string");
+const optionalText = (v: unknown) => v === undefined || typeof v === "string";
 
-/** Enough structure for the scheduler and UI not to crash on stored/imported data. */
+function isMeetingList(value: unknown, dated = false): boolean {
+  return Array.isArray(value) && value.every((m) => {
+    if (!isObject(m) || !WEEK_DAYS.some((day) => m.day === day) || typeof m.location !== "string") return false;
+    if (!validTime(m.start) || !validTime(m.end) || m.start.slice(0, 5) >= m.end.slice(0, 5)) return false;
+    if (!dated && m.startDate === undefined && m.endDate === undefined) return m.excludedDates === undefined;
+    if (!validDate(m.startDate) || !validDate(m.endDate) || m.startDate > m.endDate) return false;
+    if (dated && m.startDate !== m.endDate) return false;
+    return m.excludedDates === undefined || (Array.isArray(m.excludedDates) && m.excludedDates.every(validDate));
+  });
+}
+
 function isSectionLike(v: unknown): boolean {
   return (
     isObject(v) &&
-    typeof v.nrc === "string" &&
-    typeof v.term === "string" &&
+    typeof v.nrc === "string" && !!v.nrc &&
+    typeof v.term === "string" && /^\d{6}$/.test(v.term) &&
+    typeof v.sectionId === "string" && typeof v.ptrm === "string" &&
+    optionalText(v.campus) && optionalText(v.notes) && optionalText(v.title) && optionalText(v.level) &&
+    Number.isFinite(v.availableSeats) && Number.isFinite(v.totalSeats) &&
+    (v.professors === undefined || strings(v.professors)) &&
+    (v.attrs === undefined || strings(v.attrs)) &&
     isMeetingList(v.meetings) &&
-    (v.sessions === undefined || isMeetingList(v.sessions))
+    (v.sessions === undefined || isMeetingList(v.sessions, true))
   );
 }
 
@@ -80,16 +96,19 @@ export function toSnapshot(data: unknown): PlanSnapshot | null {
   const sectionsValid = Object.values(d.selectedSectionsByCourse).every(
     (list) => Array.isArray(list) && list.every(isSectionLike),
   );
-  if (!sectionsValid) return null;
+  if (!sectionsValid || !Object.values(d.selectedCoursesMeta).every((m) =>
+    isObject(m) && typeof m.title === "string" && Number.isFinite(m.credits) &&
+    (m.sectionIds === undefined || strings(m.sectionIds))
+  )) return null;
   return {
     selectedSectionsByCourse: d.selectedSectionsByCourse,
     selectedCoursesMeta: d.selectedCoursesMeta,
-    selectedScheduleIndex: typeof d.selectedScheduleIndex === "number" ? d.selectedScheduleIndex : 0,
+    selectedScheduleIndex: typeof d.selectedScheduleIndex === "number" && Number.isInteger(d.selectedScheduleIndex) ? d.selectedScheduleIndex : 0,
     selectedOption:
       Array.isArray(d.selectedOption) && d.selectedOption.every((k) => typeof k === "string") ? d.selectedOption : undefined,
     courseGroups: toGroups(d.courseGroups),
     pinnedSections: toPins(d.pinnedSections),
-    savedAt: d.savedAt,
+    savedAt: typeof d.savedAt === "string" ? d.savedAt : undefined,
   };
 }
 
