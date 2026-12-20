@@ -6,7 +6,7 @@ import { rankCourses } from "@/lib/search-rank";
 import type { Course } from "@/lib/types";
 
 const SEARCH_ERROR =
-  "La base de datos de la Universidad de los Andes tiene errores en los valores de los cursos. Por favor, inténtalo de nuevo más tarde.";
+  "No pudimos consultar la oferta. Revisa tu conexión e inténtalo de nuevo.";
 
 export function useCourseSearch() {
   const [query, setQuery] = useState("");
@@ -30,6 +30,7 @@ export function useCourseSearch() {
       setLoading(false);
       return;
     }
+    setError("");
     setLoading(true);
     try {
       const result = await api.searchCourses(q, prof);

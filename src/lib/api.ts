@@ -5,7 +5,7 @@ import { OTHER_PROGRAMS, type ProgramQuota } from "./reservations";
 import type { Course } from "./types";
 
 async function get(url: string): Promise<Response> {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(25_000) });
   if (!res.ok) throw new Error(`Request to ${url} failed with ${res.status}`);
   return res;
 }

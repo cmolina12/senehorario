@@ -87,7 +87,7 @@ async function fetchRaw(
     // Seat counts change constantly, so searches always hit the catalog;
     // only aggregate stats opt into caching.
     ...(revalidate ? { next: { revalidate } } : { cache: "no-store" as const }),
-    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
+    signal: AbortSignal.timeout(timeoutMs ?? 20_000),
     // The catalog's firewall rejects some default client user agents.
     headers: { "User-Agent": "Mozilla/5.0 (compatible; Senehorario)", Accept: "application/json" },
   });
@@ -95,7 +95,11 @@ async function fetchRaw(
     throw new Error(`Uniandes API responded ${res.status}`);
   }
   const data: unknown = await res.json();
-  return Array.isArray(data) ? (data as ApiCourse[]) : [];
+  if (!Array.isArray(data) || !data.every((row) =>
+    row && ["class", "course", "nrc", "term", "section", "title", "ptrm"].every((key) => typeof row[key] === "string") &&
+    (row.schedules === null || Array.isArray(row.schedules))
+  )) throw new Error("Invalid catalog course list");
+  return data;
 }
 
 /**
@@ -149,7 +153,7 @@ const API_ROOT = API_BASE_URL.replace(/\/courses\/?$/, "");
 const CATALOG_HEADERS = { "User-Agent": "Mozilla/5.0 (compatible; Senehorario)", Accept: "application/json" };
 
 async function fetchCatalog<T>(path: string, revalidate: number): Promise<T> {
-  const res = await fetch(`${API_ROOT}${path}`, { next: { revalidate }, headers: CATALOG_HEADERS });
+  const res = await fetch(`${API_ROOT}${path}`, { next: { revalidate }, headers: CATALOG_HEADERS, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`Uniandes API responded ${res.status}`);
   return (await res.json()) as T;
 }
@@ -172,7 +176,8 @@ interface ApiQuota {
  */
 export async function getReservations(term: string, nrc: string): Promise<ProgramQuota[]> {
   const raw = await fetchCatalog<ApiQuota[]>(`/reservations-quotas/${nrc}${term}`, 2 * 60);
-  return (Array.isArray(raw) ? raw : [])
+  if (!Array.isArray(raw) || raw.some((q) => !q || !("cod_progra" in q))) throw new Error("Invalid catalog quotas");
+  return raw
     .filter((q) => q.cod_progra)
     .map((q) => ({
       code: q.cod_progra!,
@@ -197,16 +202,19 @@ export async function getCourseDetails(term: string, ptrm: string, nrc: string):
     `/courseDetails?${new URLSearchParams({ term, ptrm, nrc })}`,
     60 * 60,
   );
-  return {
-    prereq: (Array.isArray(raw?.prereq) ? raw.prereq : []).filter((p) => typeof p?.code === "string"),
-    restr: Array.isArray(raw?.restr) ? raw.restr : [],
-  };
+  if (!Array.isArray(raw?.prereq) || !Array.isArray(raw.restr) ||
+    raw.prereq.some((p) => typeof p?.code !== "string" || typeof p.descr !== "string") ||
+    raw.restr.some((r) => !r || (r.type != null && typeof r.type !== "string") ||
+      (r.desc != null && (!Array.isArray(r.desc) || r.desc.some((d) => typeof d !== "string"))))
+  ) throw new Error("Invalid catalog details");
+  return { prereq: raw.prereq, restr: raw.restr };
 }
 
 /** Department codes and names ("ISIS" -> "INGENIERIA DE SISTEMAS") for a term. */
 export async function getDepartments(term: string): Promise<{ code: string; name: string }[]> {
   const raw = await fetchCatalog<{ prefix?: string; name?: string }[]>(`/programs?term=${term}&ptrm=1`, 24 * 60 * 60);
-  return (Array.isArray(raw) ? raw : [])
+  if (!Array.isArray(raw) || raw.some((d) => !d || !("prefix" in d))) throw new Error("Invalid catalog departments");
+  return raw
     .filter((d) => d.prefix && d.name && d.prefix !== "TEST")
     .map((d) => ({ code: d.prefix!, name: cleanTitle(d.name!) }));
 }
