@@ -12,6 +12,7 @@
   --accent: #f0c800;
   --accent-hover: #d4a800;
   --accent-soft: #fff8d6;
+  --focus: #866800;
   --on-accent: #1a1a2e;
 
   --bg: oklch(0.965 0.003 264);
@@ -25,11 +26,11 @@
 
   --text-primary: #1a1a2e;
   --text-secondary: #55556a;
-  --text-muted: #8a8a9a;
+  --text-muted: #656577;
 
-  --success: #1f9d55;
-  --warning: #d97706;
-  --danger: #e5484d;
+  --success: #146534;
+  --warning: #904900;
+  --danger: #ae2632;
 
   --event-tint: 30%;
   --shadow-color: 220 30% 15%;
@@ -40,6 +41,7 @@
   --primary-light: #313b5c;
   --accent: #f0c800;
   --accent-hover: #d4a800;
+  --focus: var(--accent);
   --accent-soft: rgba(240, 200, 0, 0.12);
   --on-accent: #1a1a2e;
 
@@ -53,7 +55,7 @@
 
   --text-primary: #eef0f8;
   --text-secondary: #b4b9cc;
-  --text-muted: #7c8399;
+  --text-muted: #969db3;
 
   --success: #3ccf7e;
   --warning: #f5a524;
@@ -122,11 +124,12 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
 
-  :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+/* Keep keyboard focus visible even on inputs with custom focus utilities. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* ====================================================================== */

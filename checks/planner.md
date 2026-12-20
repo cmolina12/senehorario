@@ -15,3 +15,5 @@ Run locally with `npm run dev` on /planning. Use a disposable browser profile fo
 - **M11** Choose a profile and an option. After five minutes away, return to the tab. Confirm the active fit source and the same NRCs reload once, then switch tabs immediately and confirm no extra requests.
 
 - **M13** Open Mis planes (with and without courses), a section and Crear imagen using the keyboard. Verify focus starts inside each dialog, Tab and Shift+Tab cycle within it and Escape restores focus to the opener, including Compartir after the image closes.
+
+- **M14** Check text contrast for muted labels, errors, warnings and success messages on surface and surface-inset in both themes (minimum 4.5 to 1). Tab through inputs and buttons and verify visible focus outlines (minimum 3 to 1).
