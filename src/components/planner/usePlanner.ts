@@ -273,7 +273,9 @@ export function usePlanner() {
       void requestSchedules({ candidates, meta: sel.meta, mode: prefs.sort }).then((result) => {
         if (!result || version.current !== requested) return;
         let error = "";
-        if (result.reason) {
+        if (!result.complete && result.options.length === 0) {
+          error = "Se agotó el tiempo de búsqueda. Puede haber horarios compatibles. Prueba con menos secciones.";
+        } else if (result.reason) {
           const message = noSchedulesMessage(result.reason, slots.map((slot) => slot.join(" / ")));
           error = activeFilterCount(prefs) > 0 ? `${message} También puedes relajar tus preferencias.` : message;
         }

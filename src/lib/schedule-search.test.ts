@@ -128,6 +128,19 @@ describe("findBestSchedules", () => {
     expect(first.map((s) => s.courseCode)).toEqual(candidates.map((c) => c[0].courseCode));
   });
 
+  it("stops during compatibility checks when preparation uses the budget", () => {
+    const list = Array.from({ length: 50 }, (_, i) => ({ ...randomSection(rng(i), String(i), "1"), meetings: [] }));
+    let pairs = 0;
+    const result = findBestSchedules([list, list], {
+      mode: "default",
+      budgetMs: 1,
+      now: () => pairs,
+      incompatible: () => { pairs++; return false; },
+    });
+    expect(pairs).toBeLessThan(list.length ** 2);
+    expect(result).toMatchObject({ complete: false, more: true, steps: 0, schedules: [] });
+  });
+
   it("stops at the step budget and reports what it found so far", () => {
     let seed = 1;
     while (generateAllSchedules(randomCandidates(seed).candidates, Infinity, randomCandidates(seed).incompatible).length < 10) seed++;

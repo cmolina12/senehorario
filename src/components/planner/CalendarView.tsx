@@ -222,7 +222,7 @@ export function CalendarView({
         )}
       >
         {error ? (
-          <EmptyState icon="bi-exclamation-triangle" tone="danger" title="No hay horarios compatibles">
+          <EmptyState icon="bi-exclamation-triangle" tone="danger" title={approximate ? "Búsqueda incompleta" : "No hay horarios compatibles"}>
             {error}
           </EmptyState>
         ) : courseCount > 0 && !schedule && searching ? (
