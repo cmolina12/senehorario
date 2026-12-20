@@ -187,7 +187,7 @@ export function Planner() {
         fitContext={fitContext}
         search={search}
         courses={visibleCourses}
-        schedule={planner.currentSchedule}
+        schedule={planner.searching ? null : planner.currentSchedule}
         term={activeTerm}
         selectedCount={selectedCount}
         colorFor={colorFor}
@@ -225,7 +225,7 @@ export function Planner() {
         fit={fit}
         term={activeTerm}
         optionNumber={scheduleIndex + 1}
-        schedule={planner.currentSchedule}
+        schedule={planner.searching ? null : planner.currentSchedule}
         selectedCount={selectedCount}
         colorFor={colorFor}
         isSectionSelected={planner.isSectionSelected}
@@ -263,6 +263,7 @@ export function Planner() {
               dirty={dirty}
               hasCourses={courseCount > 0}
               onOpen={openPlans}
+              savingDisabled={planner.searching}
               onSave={savePlan}
             />
           </div>
@@ -403,7 +404,7 @@ export function Planner() {
           setSavedPlans(plans);
         }}
         currentSnapshot={currentSnapshot}
-        canSave={courseCount > 0}
+        canSave={!planner.searching && courseCount > 0}
         onLoad={loadPlan}
         activePlan={activePlan}
         onSaved={planner.setActivePlan}

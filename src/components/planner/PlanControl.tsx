@@ -12,6 +12,7 @@ export function PlanControl({
   dirty,
   hasCourses,
   onOpen,
+  savingDisabled,
   onSave,
 }: {
   /** Saved plan being edited; null when the selection isn't a saved plan. */
@@ -20,6 +21,7 @@ export function PlanControl({
   hasCourses: boolean;
   onOpen: () => void;
   /** Overwrites the open plan, or asks for a name when there is none. */
+  savingDisabled: boolean;
   onSave: () => void;
 }) {
   const status = !name ? "" : dirty ? ", cambios sin guardar" : ", guardado";
@@ -50,6 +52,7 @@ export function PlanControl({
       {showSave && (
         <button
           type="button"
+          disabled={savingDisabled}
           onClick={onSave}
           aria-label={name ? `Guardar cambios en ${name}` : "Guardar como plan"}
           title={name ? `Guardar cambios en ${name}` : "Guardar como plan en Mis planes"}

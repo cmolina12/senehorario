@@ -132,8 +132,8 @@ export function CalendarView({
               profile={profile}
               term={term}
             />
-            {schedule && <NrcList schedule={schedule} optionNumber={optionIndex + 1} courseOrder={courseOrder} />}
-            {schedule && shareQuery && term && (
+            {!searching && schedule && <NrcList schedule={schedule} optionNumber={optionIndex + 1} courseOrder={courseOrder} />}
+            {!searching && schedule && shareQuery && term && (
               <SharePanel
                 shareQuery={shareQuery}
                 schedule={schedule}
@@ -149,7 +149,7 @@ export function CalendarView({
                   icon="bi-chevron-left"
                   label="Opción anterior"
                   className="size-8"
-                  disabled={optionIndex === 0}
+                  disabled={searching || optionIndex === 0}
                   onClick={() => onOptionChange(optionIndex - 1)}
                 />
                 <span
@@ -173,7 +173,7 @@ export function CalendarView({
                   icon="bi-chevron-right"
                   label="Opción siguiente"
                   className="size-8"
-                  disabled={optionIndex >= optionCount - 1}
+                  disabled={searching || optionIndex >= optionCount - 1}
                   onClick={() => onOptionChange(optionIndex + 1)}
                 />
               </div>
@@ -216,12 +216,14 @@ export function CalendarView({
       )}
 
       <div
+        inert={searching}
+        aria-busy={searching}
         className={cn(
           "overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_hsl(var(--shadow-color)/0.04)]",
           searching && schedule && "opacity-60 transition-opacity delay-300",
         )}
       >
-        {error ? (
+        {error && !searching ? (
           <EmptyState icon="bi-exclamation-triangle" tone="danger" title={approximate ? "Búsqueda incompleta" : "No hay horarios compatibles"}>
             {error}
           </EmptyState>

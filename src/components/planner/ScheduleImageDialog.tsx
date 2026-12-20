@@ -29,7 +29,15 @@ export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term
   const { rendered, closing } = usePresence(open ? true : null);
   const [format, setFormat] = useState<ImageFormat>("story");
   const [includeNrcs, setIncludeNrcs] = useState(false);
-  const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
+  const [preview, setPreview] = useState<{
+    blob: Blob; url: string; schedule: ScheduledSection[]; format: ImageFormat; includeNrcs: boolean;
+  } | null>(null);
+  const image = preview?.schedule === schedule && preview.format === format && preview.includeNrcs === includeNrcs
+    ? preview : null;
+
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview.url);
+  }, [preview]);
   const [status, setStatus] = useState("");
 
   useEffect(() => {
@@ -50,11 +58,7 @@ export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term
       .then((blob) => {
         if (cancelled || !blob) return;
         const url = URL.createObjectURL(blob);
-        // Keep showing the previous preview until this one is ready.
-        setImage((previous) => {
-          if (previous) URL.revokeObjectURL(previous.url);
-          return { blob, url };
-        });
+        setPreview({ blob, url, schedule, format, includeNrcs });
       });
     return () => {
       cancelled = true;
