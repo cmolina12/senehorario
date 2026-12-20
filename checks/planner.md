@@ -3,3 +3,5 @@
 Run locally with `npm run dev` on /planning. Use a disposable browser profile for storage checks.
 
 - **M12** Add overlapping 8A and 8B classes from different courses. Tab to each desktop calendar event and press Enter. Verify that each opens its own section and shows its actual time.
+
+- **H3** Save an option with two available alternatives. Change their seat counts in the saved JSON to reverse the order and reimport. On refresh confirm the same NRC stays selected. Remove that NRC from the response and verify a substitution notice.

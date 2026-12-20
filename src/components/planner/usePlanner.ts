@@ -169,7 +169,7 @@ export function usePlanner() {
   // Bumped on every selection change so a slow catalog refresh never
   // overwrites edits made while it was running.
   const version = useRef(0);
-  const scheduleIndexRef = useRef(0);
+  const preferredRef = useRef<number | ScheduledSection[]>(0);
   const groupsRef = useRef<CourseGroups>([]);
   const pinsRef = useRef<Pins>({});
   const [preferences, setPreferencesState] = useState<Preferences>(DEFAULT_PREFERENCES);
@@ -199,6 +199,7 @@ export function usePlanner() {
       prefs = preferencesRef.current,
     ) => {
       version.current++;
+      preferredRef.current = typeof preferred === "number" || Array.isArray(preferred) ? preferred : preferred.match;
       const codes = Object.keys(update.sections);
       const groups = normalizeGroups(update.groups ?? groupsRef.current, codes);
       const pins = normalizePins(update.pins ?? pinsRef.current, update.sections, groups);
@@ -235,13 +236,19 @@ export function usePlanner() {
           const signature = scheduleSignature(match);
           const found = options.findIndex((s) => scheduleSignature(s) === signature);
           index = found >= 0 ? found : validIndex(fallback);
+          if (found < 0 && options.length > 0 && !Array.isArray(preferred)) {
+            setNotice((notice) => ({
+              title: notice?.title ?? "Cambió la opción que estabas viendo",
+              lines: [...(notice?.lines ?? []), "No encontramos la misma combinación. Revisa los NRCs de la opción actual."],
+            }));
+          }
         }
         setSchedules(options);
         setTruncated(more);
         setApproximate(!complete);
         setSearching(false);
         setScheduleIndex(index);
-        scheduleIndexRef.current = index;
+        preferredRef.current = options[index] ?? index;
         setScheduleError(error);
         persist(sel, index, options[index]);
       };
@@ -378,8 +385,11 @@ export function usePlanner() {
       }
 
       const result = reconcileSelection(sel.sections, sel.meta, fresh);
-      const reshaped = result.changes.some((c) => c.kind !== "full" && c.kind !== "unverified" && c.kind !== "notFound");
-      applySelection({ sections: result.sections, meta: result.meta }, reshaped ? 0 : scheduleIndexRef.current);
+      const preferred = preferredRef.current;
+      applySelection(
+        { sections: result.sections, meta: result.meta },
+        typeof preferred === "number" ? preferred : { match: preferred, fallback: 0 },
+      );
       setNotice(refreshNotice(result.changes));
       if (!result.changes.some((c) => c.kind === "unverified" || c.kind === "notFound")) setVerifiedAt(new Date());
     },
@@ -547,7 +557,7 @@ export function usePlanner() {
     (index: number) => {
       if (index < 0 || index >= schedules.length) return;
       setScheduleIndex(index);
-      scheduleIndexRef.current = index;
+      preferredRef.current = schedules[index];
       persist(selection, index, schedules[index]);
     },
     [schedules, selection, persist],
