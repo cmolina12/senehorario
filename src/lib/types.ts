@@ -18,6 +18,7 @@ export interface Meeting {
   location: string; // building + classroom
   startDate?: string; // first day the meeting runs, "YYYY-MM-DD" (missing in older saved plans)
   endDate?: string; // last day it runs
+  excludedDates?: string[]; // weeks explicitly absent from the catalog rows
 }
 
 export interface Section {

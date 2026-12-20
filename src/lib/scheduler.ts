@@ -1,6 +1,7 @@
 // Schedule generation. Port of the Spring Boot ScheduleService, now run in the
 // browser so there is no round trip per selection change.
 
+import { firstOccurrence } from "./ics";
 import { sectionKey, type Meeting, type ScheduledSection, type Section } from "./types";
 
 /**
@@ -49,7 +50,16 @@ export function meetingsOverlap(m1: Meeting, m2: Meeting): boolean {
  */
 function sameWeeks(m1: Meeting, a: Section, m2: Meeting, b: Section): boolean {
   if (m1.startDate && m1.endDate && m2.startDate && m2.endDate) {
-    return m1.startDate <= m2.endDate && m2.startDate <= m1.endDate;
+    const start = m1.startDate > m2.startDate ? m1.startDate : m2.startDate;
+    const end = m1.endDate < m2.endDate ? m1.endDate : m2.endDate;
+    if (start > end) return false;
+    // Older plans may use term boundaries instead of the actual first weekday.
+    let date = firstOccurrence(start, m1.day);
+    while (date <= end) {
+      if (!m1.excludedDates?.includes(date) && !m2.excludedDates?.includes(date)) return true;
+      date = new Date(Date.parse(date) + 7 * 86_400_000).toISOString().slice(0, 10);
+    }
+    return false;
   }
   return ptrmOverlaps(a.ptrm, b.ptrm);
 }

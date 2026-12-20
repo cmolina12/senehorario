@@ -287,7 +287,10 @@ export function mapToDomain(raw: ApiCourse[]): Course[] {
         // Leave dates out entirely rather than half-filled.
         meetings.push({ day, start, end, location });
       } else if (isWeekly(sorted)) {
-        meetings.push({ day, start, end, location, startDate: sorted[0], endDate: sorted.at(-1) });
+        const startDate = sorted[0];
+        const endDate = sorted.at(-1)!;
+        const excludedDates = weeklyDates(startDate, endDate, day).filter((date) => !dates.has(date));
+        meetings.push({ day, start, end, location, startDate, endDate, ...(excludedDates.length && { excludedDates }) });
       } else {
         for (const date of sorted) sessions.push({ day, start, end, location: dates.get(date)!, startDate: date, endDate: date });
       }
@@ -343,19 +346,17 @@ function mergeOverlapping(meetings: Meeting[]): Meeting[] {
   const merged: Meeting[] = [];
   for (const m of meetings) {
     const prev = merged.at(-1);
-    if (!prev || prev.day !== m.day || m.start >= prev.end) {
+    // A longer block is accurate only when both times run on the same dates.
+    if (
+      !prev || prev.day !== m.day || m.start >= prev.end ||
+      prev.startDate !== m.startDate || prev.endDate !== m.endDate ||
+      prev.excludedDates?.join() !== m.excludedDates?.join()
+    ) {
       merged.push({ ...m });
       continue;
     }
     if (m.end > prev.end) prev.end = m.end;
     if (!prev.location.split(" / ").includes(m.location)) prev.location += ` / ${m.location}`;
-    if (prev.startDate && prev.endDate && m.startDate && m.endDate) {
-      if (m.startDate < prev.startDate) prev.startDate = m.startDate;
-      if (m.endDate > prev.endDate) prev.endDate = m.endDate;
-    } else {
-      delete prev.startDate;
-      delete prev.endDate;
-    }
   }
   return merged;
 }
