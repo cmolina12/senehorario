@@ -17,3 +17,5 @@ Run locally with `npm run dev` on /planning. Use a disposable browser profile fo
 - **M13** Open Mis planes (with and without courses), a section and Crear imagen using the keyboard. Verify focus starts inside each dialog, Tab and Shift+Tab cycle within it and Escape restores focus to the opener, including Compartir after the image closes.
 
 - **M14** Check text contrast for muted labels, errors, warnings and success messages on surface and surface-inset in both themes (minimum 4.5 to 1). Tab through inputs and buttons and verify visible focus outlines (minimum 3 to 1).
+
+- **M15** At 320 and 375 CSS pixels, select a schedule with three statistics, long gaps and two free days. Check for horizontal scroll and clipped labels. Open Crear imagen with native sharing and clipboard enabled. Verify all actions and the NRC checkbox fit in both formats.

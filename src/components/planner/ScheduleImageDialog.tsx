@@ -107,7 +107,7 @@ export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term
   if (!rendered) return null;
 
   const action =
-    "inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50";
+    "inline-flex h-10 min-w-fit flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50";
 
   return (
     <div
@@ -139,7 +139,7 @@ export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term
         </div>
 
         <div className="space-y-4 overflow-y-auto px-5 py-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex rounded-xl bg-surface-inset p-1" role="radiogroup" aria-label="Formato">
               {FORMATS.map((f) => (
                 <button
@@ -168,7 +168,7 @@ export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term
             </label>
           </div>
 
-          <div className="grid place-items-center rounded-xl border border-border bg-surface-alt p-3">
+          <div className="grid grid-cols-1 place-items-center rounded-xl border border-border bg-surface-alt p-3">
             {image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -177,11 +177,11 @@ export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term
                 className={cn("rounded-lg shadow-sm", format === "story" ? "max-h-[46dvh] w-auto" : "w-full")}
               />
             ) : (
-              <div className={cn("animate-pulse rounded-lg bg-surface-inset", format === "story" ? "h-[46dvh] w-[26dvh]" : "aspect-[16/10] w-full")} />
+              <div className={cn("max-w-full animate-pulse rounded-lg bg-surface-inset", format === "story" ? "h-[46dvh] w-[26dvh]" : "aspect-[16/10] w-full")} />
             )}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {canShare && (
               <button type="button" onClick={share} className={cn(action, "bg-accent text-on-accent hover:bg-accent-hover")}>
                 <i className="bi bi-box-arrow-up" aria-hidden="true"></i> Compartir
