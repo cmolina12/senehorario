@@ -48,7 +48,7 @@ export function activeFilterCount(p: Preferences): number {
 
 /** Why a section is excluded by the preferences, or null if it's allowed. */
 export function sectionConflict(section: Section, p: Preferences): string | null {
-  for (const m of section.meetings) {
+  for (const m of [...section.meetings, ...(section.sessions ?? [])]) {
     if (p.freeDays.includes(m.day)) return "día libre";
     if (p.earliestStart && toMinutes(m.start) < toMinutes(p.earliestStart)) return "hora de inicio";
     if (p.latestEnd && toMinutes(m.end) > toMinutes(p.latestEnd)) return "hora de salida";

@@ -34,10 +34,10 @@ describe("pinned sections", () => {
     expect(togglePin({ A: "1", C: "5" }, "B", "3", [["A", "B"]])).toEqual({ C: "5", B: "3" });
   });
 
-  it("offers only the pinned section, even if it breaks a preference", () => {
+  it("never substitutes another section when the pinned one breaks a hard constraint", () => {
     const open = (s: Section) => s.availableSeats > 0;
     expect(slotSections(["B"], sections, {}, open).map((x) => x.section.nrc)).toEqual(["3"]);
-    expect(slotSections(["B"], sections, { B: "4" }, open).map((x) => x.section.nrc)).toEqual(["4"]);
+    expect(slotSections(["B"], sections, { B: "4" }, open)).toEqual([]);
   });
 
   it("makes a group pick the pinned course", () => {

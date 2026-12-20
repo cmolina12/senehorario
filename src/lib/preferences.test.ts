@@ -221,3 +221,12 @@ describe("Recomendado", () => {
     expect(score(tight) - score(WEEKS.compacto)).toBe(60);
   });
 });
+
+it("enforces hard constraints for dated sessions without counting them every week", () => {
+  const exam = { day: "SATURDAY" as const, start: "07:00", end: "09:00", location: "", startDate: "2027-02-06", endDate: "2027-02-06" };
+  const s = { ...section("1", []), sessions: [exam] };
+  expect(sectionConflict(s, prefs({ freeDays: ["SATURDAY"] }))).toBe("día libre");
+  expect(sectionConflict(s, prefs({ blocks: [{ ...exam, id: "work" }] }))).toBe("bloque");
+  expect(sectionConflict(s, prefs({ earliestStart: "08:00" }))).toBe("hora de inicio");
+  expect(scheduleStats([s]).days).toBe(0);
+});

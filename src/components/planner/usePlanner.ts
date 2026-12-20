@@ -259,7 +259,7 @@ export function usePlanner() {
         return;
       }
       if (blockedCodes.length > 0) {
-        const error = `Ninguna sección de ${blockedCodes.join(", ")} cumple tus preferencias. Ajusta los horarios, días libres o bloques en Preferencias.`;
+        const error = `Ninguna sección de ${blockedCodes.join(", ")} cumple tus preferencias. Revisa las secciones fijadas, los días libres y los bloques en Preferencias.`;
         show([], error, false, true);
         return;
       }

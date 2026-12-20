@@ -38,8 +38,8 @@ export function togglePin(pins: Pins, code: string, nrc: string, groups: CourseG
 
 /**
  * The sections a generation slot offers. With a pin in the slot, only the
- * pinned section (pins win over preference filters: they're an explicit
- * choice); otherwise every section of every course that passes `keep`.
+ * pinned section if it passes the hard constraints; otherwise the slot
+ * stays empty until the student changes the pin or the constraint.
  */
 export function slotSections(
   slot: string[],
@@ -50,7 +50,7 @@ export function slotSections(
   const pinned = slot.find((code) => pins[code]);
   if (pinned) {
     const section = sections[pinned]?.find((s) => s.nrc === pins[pinned]);
-    return section ? [{ code: pinned, section }] : [];
+    return section && keep(section) ? [{ code: pinned, section }] : [];
   }
   return slot.flatMap((code) => (sections[code] ?? []).filter(keep).map((section) => ({ code, section })));
 }
