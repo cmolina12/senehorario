@@ -141,6 +141,15 @@ export function quotaForMe(quotas: ProgramQuota[], profile: Profile): ProgramQuo
 export const profileMissesBroad = (quotas: ProgramQuota[], profile: Profile) =>
   quotas.some((q) => isBroadGroup(q) && q.max > 0 && ((q.faculty && !profile.faculty) || (q.level && !profile.level)));
 
+/** Missing profile fields can change which group takes the student. */
+export function quotaUncertain(quotas: ProgramQuota[], profile: Profile): boolean {
+  const specific = quotas.filter((q) => q.code !== OTHER_PROGRAMS);
+  if (specific.some((q) => isMyProgram(q.code, profile))) return false;
+  return profileMissesBroad(quotas, profile)
+    || (!profile.programs.length && specific.length > 0)
+    || (!profile.level && specific.some((q) => profile.programs.some((p) => q.code === `M-${p.code}`)));
+}
+
 export const isProfileEmpty = (p: Profile) => !p.level && !p.faculty && p.programs.length === 0;
 
 /** "ECONOMIA" -> "Economia": the catalog sends names in capitals, often without accents. */

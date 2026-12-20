@@ -74,11 +74,8 @@ export function Planner() {
   const summary = useMemo(() => {
     const schedule = schedules[scheduleIndex];
     if (!schedule || !optionStats[scheduleIndex]) return null;
-    const base = optionSummary(schedule, optionStats[scheduleIndex]);
     const programNote = programSeatNote(schedule, optionQuotas, profile.profile);
-    if (!programNote) return base;
-    // It's the precise version of the plain seat warning, so it replaces it.
-    return { ...base, notes: [programNote, ...base.notes.filter((n) => n.icon !== "bi-people")] };
+    return optionSummary(schedule, optionStats[scheduleIndex], programNote);
   }, [schedules, scheduleIndex, optionStats, optionQuotas, profile.profile]);
   const knownTerms = useMemo(
     () =>

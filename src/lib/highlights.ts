@@ -4,7 +4,7 @@
 
 import { dayName, plural, WEEK_DAYS } from "./format";
 import { compareStats, type ScheduleStats, type SortMode } from "./preferences";
-import { isProfileEmpty, profileMissesBroad, quotaForMe, type Profile, type ProgramQuota } from "./reservations";
+import { isProfileEmpty, quotaUncertain, quotaForMe, type Profile, type ProgramQuota } from "./reservations";
 import { sectionKey, type DayOfWeek, type ScheduledSection } from "./types";
 
 const CRITERIA: { label: string; mode: SortMode }[] = [
@@ -75,7 +75,7 @@ export interface OptionSummary {
 const shortDay = (d: DayOfWeek) => dayName(d).slice(0, 3).toLowerCase();
 
 /** What an option's week is like: three key numbers and a few notes. */
-export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): OptionSummary {
+export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats, programNote?: ProgramNote | null): OptionSummary {
   const stats: SummaryStat[] = [];
   const notes: SummaryNote[] = [];
   if (s.unknownTimes) {
@@ -84,6 +84,7 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): O
   for (const code of combinedCourses(schedule)) {
     notes.push({ icon: "bi-exclamation-triangle", warn: true, text: cycleWarning(code) });
   }
+  if (programNote) notes.push(programNote);
   const days = (n: number) => `${n} ${plural(n, "día", "días")}`;
   if (s.days > 0) {
     const free = WEEK_DAYS.slice(0, 5).filter((d) => !s.weekDays.includes(d));
@@ -114,7 +115,7 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): O
     (min, sec) => (!min || sec.availableSeats < min.availableSeats ? sec : min),
     null,
   );
-  if (tightest && tightest.availableSeats <= 3) {
+  if (tightest && tightest.availableSeats <= 3 && (tightest.availableSeats <= 0 || programNote?.key !== sectionKey(tightest))) {
     const n = tightest.availableSeats;
     const name = `${tightest.courseCode} sección ${tightest.sectionId}`;
     notes.push({
@@ -127,6 +128,8 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): O
   return { stats, notes };
 }
 
+type ProgramNote = SummaryNote & { key: string };
+
 /**
  * For a student who filled in their profile: the tightest section counting only
  * the seats they can actually use (their group, or "otros programas"). Null
@@ -136,26 +139,27 @@ export function programSeatNote(
   schedule: ScheduledSection[],
   quotas: Record<string, ProgramQuota[] | "error">,
   profile: Profile,
-): SummaryNote | null {
+): ProgramNote | null {
   if (isProfileEmpty(profile)) return null;
   let tightest: { section: ScheduledSection; quota: ProgramQuota | null } | null = null;
   for (const section of schedule) {
     const q = quotas[sectionKey(section)];
     if (!Array.isArray(q) || q.length === 0) continue;
+    if (quotaUncertain(q, profile) || section.availableSeats <= 0) continue;
     const quota = quotaForMe(q, profile);
-    // A faculty or level group might be theirs; without those we can't tell, so don't warn.
-    if (!quota && profileMissesBroad(q, profile)) continue;
     const seats = quota?.available ?? -1;
     if (!tightest || seats < (tightest.quota?.available ?? -1)) tightest = { section, quota };
   }
   if (!tightest) return null;
   const name = `${tightest.section.courseCode} sección ${tightest.section.sectionId}`;
   const { quota } = tightest;
-  if (!quota) return { icon: "bi-person-x", text: `${name} no recibe a tu programa`, warn: true };
+  const key = sectionKey(tightest.section);
+  if (!quota) return { key, icon: "bi-person-x", text: `${name} no recibe a tu programa`, warn: true };
   if (quota.available > 3) return null;
   // From "otros programas" or their own group, these are the seats they can use.
   const n = quota.available;
   return {
+    key,
     icon: "bi-people",
     text: n <= 0 ? `${name} no tiene cupos para tu programa` : `${name} solo tiene ${n} ${plural(n, "cupo", "cupos")} para tu programa`,
     warn: true,
