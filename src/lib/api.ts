@@ -1,6 +1,6 @@
 // Browser-side client for this app's own API routes.
 
-import type { FitSource } from "./fit-sources";
+import { fitSourceKey, type FitSource } from "./fit-sources";
 import { OTHER_PROGRAMS, type ProgramQuota } from "./reservations";
 import type { Course } from "./types";
 
@@ -42,7 +42,19 @@ export async function getCBUs(): Promise<Course[]> {
 }
 
 /** Courses for "Encajan": every CBU, every course with an attribute, or one department. */
-export async function getFitCourses(source: FitSource): Promise<SearchResult> {
+export function getFitCourses(source: FitSource): Promise<SearchResult> {
+  const key = fitSourceKey(source);
+  const cached = fitCourses.get(key);
+  if (cached && Date.now() - cached.at < 5 * 60 * 1000) return cached.request;
+  const request = fetchFitCourses(source);
+  fitCourses.set(key, { at: Date.now(), request });
+  request.catch(() => fitCourses.delete(key));
+  return request;
+}
+
+const fitCourses = new Map<string, { at: number; request: Promise<SearchResult> }>();
+
+async function fetchFitCourses(source: FitSource): Promise<SearchResult> {
   if (source.kind === "cbu") return { courses: await getCBUs(), truncated: false };
   const params = new URLSearchParams(source.kind === "attr" ? { attr: source.code } : { department: source.code });
   const res = await get(`/api/courses/fit?${params}`);

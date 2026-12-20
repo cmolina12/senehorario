@@ -53,7 +53,7 @@ export function Planner() {
   const companions = useCompanions(planner.selectedCodes, planner.selectionTerm);
   const search = useCourseSearch();
   const [fitSource, setFitSource] = useState<FitSource>(CBU_SOURCE);
-  const fit = useFitCourses(fitSource, planner.schedules.length > 0);
+  const fit = useFitCourses(fitSource, planner.schedules.length > 0, planner.verifiedAt);
   const [tab, setTab] = useState<SidebarTab>("search");
   const [mobileCalendar, setMobileCalendar] = useState(false);
   const [planSaveFailed, setPlanSaveFailed] = useState(false);
@@ -70,7 +70,7 @@ export function Planner() {
   const highlights = useMemo(() => optionHighlights(optionStats), [optionStats]);
   const profile = useProfile();
   // Seats per program only matter once the student says who they are.
-  const optionQuotas = useReservations(isProfileEmpty(profile.profile) ? [] : (schedules[scheduleIndex] ?? []));
+  const optionQuotas = useReservations(isProfileEmpty(profile.profile) ? [] : (schedules[scheduleIndex] ?? []), planner.verifiedAt);
   const summary = useMemo(() => {
     const schedule = schedules[scheduleIndex];
     if (!schedule || !optionStats[scheduleIndex]) return null;

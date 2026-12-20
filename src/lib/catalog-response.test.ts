@@ -1,8 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { getCourseDetails, getDepartments, getReservations, searchCourses } from "./uniandes";
-import { searchCourses as searchClient } from "./api";
+import { getFitCourses, getReservations as loadSeats, searchCourses as searchClient } from "./api";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 it("rejects error objects masquerading as successful catalog responses", async () => {
   const fetch = vi.fn<(url: string, options: RequestInit) => Promise<Response>>(async () => Response.json({ error: "unavailable" }));
@@ -22,4 +25,19 @@ it("clears failed client searches for retry and allows genuine empty lists", asy
   expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
   expect((await searchClient("ISIS")).courses).toEqual([]);
   expect((await searchCourses("ISIS")).courses).toEqual([]);
+});
+
+it("reuses fresh seats and fit data but renews them for unchanged keys", async () => {
+  vi.useFakeTimers();
+  const fetch = vi.fn(async () => Response.json([]));
+  vi.stubGlobal("fetch", fetch);
+  const read = () => Promise.all([getFitCourses({ kind: "cbu" }), loadSeats("202710", "2")]);
+  await Promise.all([read(), read()]);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  vi.advanceTimersByTime(120_000);
+  await read();
+  expect(fetch).toHaveBeenCalledTimes(3);
+  vi.advanceTimersByTime(180_000);
+  await read();
+  expect(fetch).toHaveBeenCalledTimes(5);
 });
