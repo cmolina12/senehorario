@@ -17,6 +17,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   // ---- diciembre 2026 ----
   {
     date: "2026-12",
+    tag: "Corrección",
+    text: "Cuando una opción combina dos secciones de un curso en los ciclos 8A y 8B, ves ambos horarios y un aviso para verificar la inscripción en Banner.",
+  },
+  {
+    date: "2026-12",
     tag: "Mejora",
     text: "Con cursos de muchas secciones hay cientos de miles de combinaciones. Antes veías las primeras 2.000, que casi siempre repetían las mismas secciones. Ahora ves las 2.000 mejores según el orden que elijas, y la página no se congela mientras las buscamos.",
   },

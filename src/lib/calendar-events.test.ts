@@ -147,3 +147,14 @@ describe("titleCase", async () => {
     expect(titleCase("ALICIA PEREZ GUTIERREZ")).toBe("Alicia Perez Gutierrez");
   });
 });
+
+it("keeps both ADMI3412 times and warns about both NRCs", async () => {
+  const { optionSummary } = await import("./highlights");
+  const { scheduleStats } = await import("./preferences");
+  const schedule = [
+    section("64024", "ADMI3412", [["MONDAY", "11:00", "12:20"]], "8A"),
+    section("86748", "ADMI3412", [["MONDAY", "12:30", "13:50"]], "8B"),
+  ];
+  expect(scheduleToEvents(schedule).map((e) => e.start)).toEqual(["2025-07-28T11:00:00", "2025-07-28T12:30:00"]);
+  expect(optionSummary(schedule, scheduleStats(schedule)).notes[0].text).toMatch(/ADMI3412.*Banner/);
+});

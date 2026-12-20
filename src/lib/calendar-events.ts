@@ -132,47 +132,12 @@ export function scheduleToEvents(
   const order = courseOrder ?? [...new Set(schedule.map((s) => s.courseCode))];
   const colorFor = (code: string) => courseColor(order, code);
 
-  const sectionsByCourse = new Map<string, ScheduledSection[]>();
-  for (const sec of schedule) {
-    const list = sectionsByCourse.get(sec.courseCode) ?? [];
-    list.push(sec);
-    sectionsByCourse.set(sec.courseCode, list);
-  }
-
   const events: EventInput[] = [];
-  const handled = new Set<string>();
+  const entries = schedule.flatMap((sec) =>
+    sec.meetings.map((meeting) => ({ sec, meeting, color: colorFor(sec.courseCode) })),
+  );
 
-  // Pass 1: same-course 8A+8B -> one combined event per meeting
-  for (const [courseCode, sections] of sectionsByCourse) {
-    const color = colorFor(courseCode);
-    const s8A = sections.find((s) => s.ptrm === "8A");
-    const s8B = sections.find((s) => s.ptrm === "8B");
-    if (!s8A || !s8B) continue;
-
-    handled.add(sectionKey(s8A));
-    handled.add(sectionKey(s8B));
-    for (const m of s8A.meetings) {
-      const html = eventHtml(`${escapeHtml(courseCode)}${badge("8A")}${badge("8B")}`, s8A, m);
-      events.push(makeEvent(s8A, m, color, html, ["ptrm-combined"]));
-    }
-    for (const sec of sections.filter((s) => s !== s8A && s !== s8B)) {
-      handled.add(sectionKey(sec));
-      for (const m of sec.meetings) events.push(makeEvent(sec, m, color, eventHtml(heading(sec), sec, m), []));
-    }
-  }
-
-  // Pass 2: flat meeting list for remaining sections
-  type Entry = { sec: ScheduledSection; meeting: Meeting; color: string };
-  const entries: Entry[] = [];
-  for (const [courseCode, sections] of sectionsByCourse) {
-    const color = colorFor(courseCode);
-    for (const sec of sections) {
-      if (handled.has(sectionKey(sec))) continue;
-      for (const meeting of sec.meetings) entries.push({ sec, meeting, color });
-    }
-  }
-
-  // Pass 3: cross-course 8A+8B overlapping meetings -> split event
+  // Show both halves even when they belong to the same course.
   const used = new Set<number>();
   for (let i = 0; i < entries.length; i++) {
     if (used.has(i)) continue;
@@ -181,7 +146,7 @@ export function scheduleToEvents(
     for (let j = 0; j < entries.length; j++) {
       if (i === j || used.has(j)) continue;
       const eB = entries[j];
-      if (eB.sec.ptrm !== "8B" || eA.sec.courseCode === eB.sec.courseCode) continue;
+      if (eB.sec.ptrm !== "8B") continue;
       if (!meetingsOverlap(eA.meeting, eB.meeting)) continue;
       used.add(i);
       used.add(j);
@@ -206,7 +171,7 @@ export function scheduleToEvents(
     }
   }
 
-  // Pass 4: remaining meetings rendered normally
+  // Remaining meetings are rendered normally.
   for (let i = 0; i < entries.length; i++) {
     if (used.has(i)) continue;
     const { sec, meeting, color } = entries[i];

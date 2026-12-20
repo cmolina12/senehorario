@@ -88,6 +88,9 @@ const shortDay = (d: DayOfWeek) => dayName(d).slice(0, 3).toLowerCase();
 export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats): OptionSummary {
   const stats: SummaryStat[] = [];
   const notes: SummaryNote[] = [];
+  for (const code of combinedCourses(schedule)) {
+    notes.push({ icon: "bi-exclamation-triangle", warn: true, text: cycleWarning(code) });
+  }
   const days = (n: number) => `${n} ${plural(n, "día", "días")}`;
   if (s.days > 0) {
     const free = WEEK_DAYS.slice(0, 5).filter((d) => !s.weekDays.includes(d));
@@ -165,3 +168,11 @@ export function programSeatNote(
     warn: true,
   };
 }
+
+export function combinedCourses(schedule: ScheduledSection[]): string[] {
+  const first = new Set(schedule.filter((s) => s.ptrm === "8A").map((s) => s.courseCode));
+  return schedule.filter((s) => s.ptrm === "8B" && first.has(s.courseCode)).map((s) => s.courseCode);
+}
+
+export const cycleWarning = (code: string) =>
+  `${code} incluye dos secciones (8A y 8B). Verifica en Banner si puedes inscribir ambas.`;

@@ -136,7 +136,11 @@ export function mergeHalfSemesterPairs(schedules: ScheduledSection[][]): Schedul
     let partner: { j: number; half: ScheduledSection } | null = null;
     for (const { half, key } of halvesOf[i]) {
       const opposite = half.ptrm === "8A" ? "8B" : "8A";
-      const j = byKey.get(`${key}#${opposite}`)?.find((j) => j > i && !used.has(j));
+      const j = byKey.get(`${key}#${opposite}`)?.find((j) => {
+        if (j <= i || used.has(j)) return false;
+        const other = halvesOf[j].find((h) => h.key === key && h.half.ptrm === opposite)!.half;
+        return !sectionsConflict(half, other);
+      });
       if (j !== undefined && (!partner || j < partner.j)) {
         partner = { j, half: halvesOf[j].find((h) => h.key === key && h.half.ptrm === opposite)!.half };
       }

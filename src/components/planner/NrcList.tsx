@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Popover } from "@/components/ui";
 import { courseColor } from "@/lib/calendar-events";
+import { combinedCourses, cycleWarning } from "@/lib/highlights";
 import { copyText } from "@/lib/clipboard";
 import { cn, titleCase } from "@/lib/format";
 import type { ScheduledSection } from "@/lib/types";
@@ -61,6 +62,9 @@ export function NrcList({
       </dl>
 
 
+      {combinedCourses(schedule).map((code) => (
+        <p key={code} className="mt-3 text-xs font-medium text-warning">{cycleWarning(code)}</p>
+      ))}
       {pairs.length > 0 && (
         <p className="mt-3 flex gap-1.5 border-t border-border pt-3 text-xs leading-relaxed text-fg-secondary">
           <i className="bi bi-link-45deg mt-px text-fg-muted" aria-hidden="true"></i>

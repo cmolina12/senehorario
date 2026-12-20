@@ -49,3 +49,9 @@ describe("runScheduleJob", () => {
     expect(result.reason).toEqual({ kind: "pairs", pairs: [[0, 1]] });
   });
 });
+
+it("never combines cycles that overlap on an actual date", () => {
+  const halves = ["8A", "8B"].map((cycle) => section("A", cycle, "MONDAY", "09:30", cycle));
+  for (const s of halves) Object.assign(s.meetings[0], { startDate: "2027-02-01", endDate: "2027-02-08" });
+  expect(runScheduleJob(job([halves])).options).toHaveLength(2);
+});
