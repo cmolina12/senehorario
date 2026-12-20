@@ -178,9 +178,13 @@ export function Planner() {
 
   const closeDetails = useCallback(() => setSelectedEvent(null), [setSelectedEvent]);
 
+  const fitContext = useMemo(() => ({
+    preferences, meta: selection.meta, groups: selection.groups ?? [], pins: selection.pins ?? {},
+  }), [preferences, selection]);
   const sidebarContent = {
     search: (
       <SearchTab
+        fitContext={fitContext}
         search={search}
         courses={visibleCourses}
         schedule={planner.currentSchedule}
@@ -215,6 +219,7 @@ export function Planner() {
     ),
     fit: (
       <FitTab
+        fitContext={fitContext}
         source={fitSource}
         onSourceChange={setFitSource}
         fit={fit}

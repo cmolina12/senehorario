@@ -130,3 +130,17 @@ it("does not interpret missing or evening-only session times as mornings", () =>
   expect(filterCourses(pool, NO_FILTERS, null)[0].sections).toHaveLength(2);
   expect(filterCourses(pool, { ...NO_FILTERS, timeOfDay: "manana" }, null)).toEqual([]);
 });
+
+it("checks companion, pin and hard constraints when suggesting fits", async () => {
+  const { DEFAULT_PREFERENCES } = await import("./preferences");
+  const current = [{ ...section("1", { sectionId: "A" }), courseCode: "ECON2107" }];
+  const companions = [course("ECON2107C", [
+    section("2", { sectionId: "B1" }, "TUESDAY"),
+    section("3", { sectionId: "A1" }, "TUESDAY"),
+    section("4", { sectionId: "A2" }, "FRIDAY"),
+  ])];
+  const ctx = { preferences: { ...DEFAULT_PREFERENCES, freeDays: ["FRIDAY" as const] }, groups: [], pins: {}, meta: {} };
+  const filters = { ...NO_FILTERS, fitsSchedule: true };
+  expect(nrcs(filterCourses(companions, filters, current, ctx))).toEqual(["ECON2107C:3"]);
+  expect(filterCourses(companions, filters, current, { ...ctx, pins: { ECON2107C: "4" } })).toEqual([]);
+});

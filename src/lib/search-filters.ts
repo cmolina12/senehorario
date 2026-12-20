@@ -1,6 +1,9 @@
 // Filters for course search results. They narrow each course's sections; a
 // course whose sections are all filtered out is dropped.
 
+import { sectionsMismatch } from "./companions";
+import { sectionConflict, type Preferences } from "./preferences";
+import type { SelectedMeta } from "./types";
 import { deliveryLabel } from "./format";
 import { fitsInSchedule } from "./scheduler";
 import type { Course, DayOfWeek, ScheduledSection, Section } from "./types";
@@ -94,6 +97,13 @@ function matches(section: Section, f: SearchFilters, others: ScheduledSection[] 
   return true;
 }
 
+export interface FitContext {
+  preferences: Preferences;
+  meta: SelectedMeta;
+  groups: string[][];
+  pins: Record<string, string>;
+}
+
 export interface FilteredCourse extends Course {
   /** Sections before filtering. */
   totalSections: number;
@@ -108,16 +118,32 @@ export function filterCourses(
   courses: Course[],
   filters: SearchFilters,
   schedule: ScheduledSection[] | null,
+  context?: FitContext,
 ): FilteredCourse[] {
   return courses
     .filter((course) => creditsMatch(course.credits, filters.credits))
     .map((course) => {
-      const others =
-        filters.fitsSchedule && schedule ? schedule.filter((s) => s.courseCode !== course.code) : null;
+      const slot = context?.groups.find((g) => g.includes(course.code)) ?? [course.code];
+      const others = filters.fitsSchedule && schedule ? schedule.filter((s) => !slot.includes(s.courseCode)) : null;
+      const pinned = slot.find((code) => context?.pins[code]);
+      const meta = { ...context?.meta };
+      if (course.sectionIds !== null) {
+        meta[course.code] = {
+          title: course.title, credits: course.credits,
+          sectionIds: course.sectionIds ?? course.sections.map((s) => s.sectionId),
+        };
+      }
       return {
         ...course,
         sectionIds: course.sectionIds === undefined ? course.sections.map((s) => s.sectionId) : course.sectionIds,
-        sections: course.sections.filter((s) => matches(s, filters, others)),
+        sections: course.sections.filter((s) => {
+          if (!matches(s, filters, others)) return false;
+          if (!others) return true;
+          if (pinned && (pinned !== course.code || context?.pins[pinned] !== s.nrc)) return false;
+          if (context && sectionConflict(s, context.preferences)) return false;
+          const candidate = { courseCode: course.code, sectionId: s.sectionId };
+          return !others.some((other) => sectionsMismatch(candidate, other, meta));
+        }),
         totalSections: course.sections.length,
       };
     })
