@@ -30,7 +30,12 @@ export function coursesInTerm(courses: Course[], term: string | null): Course[] 
   return courses
     .map((c) => {
       const sections = c.sections.filter((s) => s.term === term);
-      return { ...c, title: commonTitle(sections, c.title), sections };
+      return {
+        ...c,
+        title: commonTitle(sections, c.title),
+        sections,
+        sectionIds: c.sectionIds === null ? null : sections.map((s) => s.sectionId),
+      };
     })
     .filter((c) => c.sections.length > 0);
 }

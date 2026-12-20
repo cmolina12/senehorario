@@ -45,6 +45,8 @@ export interface Course {
   title: string;
   credits: number;
   sections: Section[];
+  /** IDs before local filters. null means the catalog query itself was partial. */
+  sectionIds?: string[] | null;
 }
 
 /** A section tagged with the course it belongs to, as used in generated schedules. */

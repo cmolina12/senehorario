@@ -114,3 +114,12 @@ describe("toSearchFilters", () => {
     expect(hasActiveFilters(NO_FILTERS)).toBe(false);
   });
 });
+
+it("preserves hidden main sections for companion matching without trusting partial queries", () => {
+  const main = course("ECON2107", [section("1", { sectionId: "A" }), section("2", { sectionId: "B", availableSeats: 0 })]);
+  const filters = { ...NO_FILTERS, withSeats: true };
+  const [visible] = filterCourses([main], filters, null);
+  expect(visible.sections).toHaveLength(1);
+  expect(visible.sectionIds).toEqual(["A", "B"]);
+  expect(filterCourses([{ ...main, sectionIds: null }], filters, null)[0].sectionIds).toBeNull();
+});

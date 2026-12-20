@@ -114,6 +114,7 @@ export function filterCourses(
         filters.fitsSchedule && schedule ? schedule.filter((s) => s.courseCode !== course.code) : null;
       return {
         ...course,
+        sectionIds: course.sectionIds === undefined ? course.sections.map((s) => s.sectionId) : course.sectionIds,
         sections: course.sections.filter((s) => matches(s, filters, others)),
         totalSections: course.sections.length,
       };

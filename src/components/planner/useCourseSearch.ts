@@ -34,7 +34,11 @@ export function useCourseSearch() {
     try {
       const result = await api.searchCourses(q, prof);
       if (id !== requestId.current) return;
-      setCourses(rankCourses(result.courses, q));
+      // A professor, NRC or title match can return just part of a course.
+      const code = q.trim().toUpperCase();
+      setCourses(rankCourses(result.courses, q).map((course) =>
+        result.truncated || prof.trim() || !course.code.includes(code) ? { ...course, sectionIds: null } : course,
+      ));
       setFetchedAt(new Date());
       setTruncated(result.truncated);
       setEmpty(result.courses.length === 0);

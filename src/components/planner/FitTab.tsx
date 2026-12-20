@@ -59,12 +59,13 @@ export function FitTab({
       .filter((course) => !isCbu || !areaFilter || course.code.startsWith(`CBU${areaFilter}`))
       .map((course) => ({
         ...course,
+        sectionIds: !narrows || fit.truncated ? null : course.sectionIds,
         sections: course.sections.filter(
           (s) => !narrows || attrFilters.length === 0 || attrFilters.some((f) => s.attrs?.includes(f)),
         ),
       }));
     return filterCourses(pool, { ...filters, fitsSchedule: true }, schedule);
-  }, [fit.courses, term, schedule, isCbu, narrows, areaFilter, attrFilters, filters]);
+  }, [fit.courses, fit.truncated, term, schedule, isCbu, narrows, areaFilter, attrFilters, filters]);
 
   if (!schedule) {
     return (
@@ -343,4 +344,3 @@ const fold = (text: string) =>
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .trim();
-

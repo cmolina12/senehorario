@@ -112,10 +112,10 @@ const NO_SCHEDULES_ERROR =
   "Todas las combinaciones de las secciones seleccionadas tienen choques. Agrega más secciones o quita alguna que esté causando conflicto.";
 
 /** Title, credits and every section id of a course (narrowed to the plan's term). */
-const metaOf = (course: Course) => ({
+const metaOf = (course: Course, previous?: SelectedMeta[string]) => ({
   title: course.title,
   credits: course.credits,
-  sectionIds: course.sections.map((s) => s.sectionId),
+  sectionIds: course.sectionIds === null ? previous?.sectionIds : course.sectionIds ?? course.sections.map((s) => s.sectionId),
 });
 
 const joinOr = (items: string[]) =>
@@ -284,7 +284,7 @@ export function usePlanner() {
       const key = sectionKey(section);
       const isSelected = current.some((s) => sectionKey(s) === key);
       const sections = { ...selection.sections };
-      const meta = { ...selection.meta, [course.code]: metaOf(course) };
+      const meta = { ...selection.meta, [course.code]: metaOf(course, selection.meta[course.code]) };
 
       if (isSelected) {
         const remaining = current.filter((s) => sectionKey(s) !== key);
@@ -317,7 +317,7 @@ export function usePlanner() {
           ...selection.sections,
           [course.code]: [...current, ...toAdd.filter((s) => !currentKeys.has(sectionKey(s)))],
         },
-        meta: { ...selection.meta, [course.code]: metaOf(course) },
+        meta: { ...selection.meta, [course.code]: metaOf(course, selection.meta[course.code]) },
       });
     },
     [selection, applySelection],
