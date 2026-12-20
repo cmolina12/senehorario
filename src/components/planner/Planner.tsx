@@ -56,6 +56,7 @@ export function Planner() {
   const fit = useFitCourses(fitSource, planner.schedules.length > 0);
   const [tab, setTab] = useState<SidebarTab>("search");
   const [mobileCalendar, setMobileCalendar] = useState(false);
+  const [planSaveFailed, setPlanSaveFailed] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
   const [savedPlans, setSavedPlans] = useState<SavedPlans>({});
   const [chosenTerm, setChosenTerm] = useState<string | null>(null);
@@ -170,8 +171,9 @@ export function Planner() {
       return;
     }
     const next = { ...savedPlans, [activePlan]: { ...currentSnapshot(), savedAt: new Date().toISOString() } };
-    setSavedPlans(next);
-    persistSavedPlans(next);
+    const saved = persistSavedPlans(next);
+    setPlanSaveFailed(!saved);
+    if (saved) setSavedPlans(next);
   };
 
   const closeDetails = useCallback(() => setSelectedEvent(null), [setSelectedEvent]);
@@ -265,6 +267,12 @@ export function Planner() {
           <ThemeToggle />
         </div>
       </header>
+
+      {(planner.saveFailed || planSaveFailed) && (
+        <p role="alert" className="bg-surface px-4 py-2 text-sm text-danger">
+          No pudimos guardar tus cambios. Revisa el espacio y los permisos del navegador antes de cerrar la pestaña.
+        </p>
+      )}
 
       <div className="flex min-h-0 flex-1">
         {/* Sidebar */}
@@ -385,7 +393,10 @@ export function Planner() {
       <PlansModal
         open={plansOpen}
         plans={savedPlans}
-        onPlansChange={setSavedPlans}
+        onPlansChange={(plans) => {
+          setPlanSaveFailed(false);
+          setSavedPlans(plans);
+        }}
         currentSnapshot={currentSnapshot}
         canSave={courseCount > 0}
         onLoad={loadPlan}

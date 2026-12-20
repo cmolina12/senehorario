@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { toSnapshot } from "./storage";
+import { describe, expect, it, vi } from "vitest";
+import { persistSavedPlans, toSnapshot } from "./storage";
 
 const section = {
   nrc: "36109",
@@ -85,4 +85,15 @@ describe("planSignature", async () => {
     expect(planSignature(plan({ courseGroups: [] }))).not.toBe(base);
     expect(planSignature(plan({ pinnedSections: { A: "2" } }))).not.toBe(base);
   });
+});
+
+it("reports failed storage writes to callers", () => {
+  vi.stubGlobal("localStorage", { setItem: () => { throw new Error("Quota exceeded"); } });
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    expect(persistSavedPlans({})).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+    warn.mockRestore();
+  }
 });

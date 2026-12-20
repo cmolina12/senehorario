@@ -94,7 +94,7 @@ const refreshNotice = (changes: PlanChange[]): PlanNotice | null => {
 };
 
 /** Saves a plan under "Plan anterior (fecha)" so opening a shared link never loses it. */
-function backUpPlan(snapshot: PlanSnapshot): string {
+function backUpPlan(snapshot: PlanSnapshot): string | null {
   const plans = loadSavedPlans();
   const stamp = new Date().toLocaleString("es-CO", {
     day: "2-digit",
@@ -104,8 +104,7 @@ function backUpPlan(snapshot: PlanSnapshot): string {
   });
   let name = `Plan anterior (${stamp})`;
   for (let i = 2; plans[name]; i++) name = `Plan anterior (${stamp}) ${i}`;
-  persistSavedPlans({ ...plans, [name]: { ...snapshot, savedAt: new Date().toISOString() } });
-  return name;
+  return persistSavedPlans({ ...plans, [name]: { ...snapshot, savedAt: new Date().toISOString() } }) ? name : null;
 }
 
 const NO_SCHEDULES_ERROR =
@@ -158,6 +157,7 @@ export function usePlanner() {
   const [refreshing, setRefreshing] = useState(false);
   /** When the selection was last checked against the live catalog. */
   const [verifiedAt, setVerifiedAt] = useState<Date | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [activePlan, setActivePlanState] = useState<string | null>(null);
 
   /** Remembers which saved plan is being edited (null: none). */
@@ -176,7 +176,7 @@ export function usePlanner() {
   const preferencesRef = useRef<Preferences>(DEFAULT_PREFERENCES);
 
   const persist = useCallback((sel: Selection, index: number, option?: ScheduledSection[]) => {
-    savePlanningState({
+    const saved = savePlanningState({
       selectedSectionsByCourse: sel.sections,
       selectedCoursesMeta: sel.meta,
       selectedScheduleIndex: index,
@@ -184,6 +184,7 @@ export function usePlanner() {
       courseGroups: sel.groups ?? [],
       pinnedSections: sel.pins ?? {},
     });
+    setSaveFailed(!saved);
   }, []);
 
   /**
@@ -425,7 +426,7 @@ export function usePlanner() {
 
   /** Replaces the whole selection (restoring state or loading a saved plan), then refreshes it. */
   const loadSnapshot = useCallback(
-    (snapshot: PlanSnapshot) => {
+    (snapshot: PlanSnapshot, refresh = true) => {
       const { sections, meta } = keepNewestTerm(
         snapshot.selectedSectionsByCourse,
         snapshot.selectedCoursesMeta,
@@ -440,7 +441,7 @@ export function usePlanner() {
         { sections, meta, groups: snapshot.courseGroups ?? [], pins: snapshot.pinnedSections ?? {} },
         option.length > 0 ? { match: option, fallback: snapshot.selectedScheduleIndex } : snapshot.selectedScheduleIndex,
       );
-      void refreshFromCatalog({ sections, meta });
+      if (refresh) void refreshFromCatalog({ sections, meta });
     },
     [applySelection, refreshFromCatalog],
   );
@@ -494,6 +495,14 @@ export function usePlanner() {
 
       const hasPrevious = !!previous && Object.keys(previous.selectedSectionsByCourse).length > 0;
       const savedAs = hasPrevious ? backUpPlan(previous) : null;
+      if (hasPrevious && !savedAs) {
+        loadSnapshot(previous, false);
+        setNotice({
+          title: "No abrimos el plan compartido",
+          lines: ["No pudimos guardar una copia de tu plan anterior. Libera espacio en el navegador y vuelve a abrir el enlace."],
+        });
+        return;
+      }
       // Find the shared option by its sections: the visitor's sort and
       // filters may order the options differently than the sender's.
       const option = Object.values(sections)
@@ -643,6 +652,7 @@ export function usePlanner() {
     loadSnapshot,
     goToSchedule,
     activePlan,
+    saveFailed,
     setActivePlan,
   };
 }

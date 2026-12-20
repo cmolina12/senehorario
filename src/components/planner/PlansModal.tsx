@@ -47,7 +47,7 @@ export function PlansModal({
 }: Props) {
   const { rendered, closing } = usePresence(open ? true : null);
   const [name, setName] = useState("");
-  const [importError, setImportError] = useState("");
+  const [planError, setPlanError] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -57,14 +57,19 @@ export function PlansModal({
   }, [open, onClose]);
 
   const update = (next: SavedPlans) => {
+    if (!persistSavedPlans(next)) {
+      setPlanError("No pudimos guardar los cambios. Revisa el espacio y los permisos del navegador.");
+      return false;
+    }
+    setPlanError("");
     onPlansChange(next);
-    persistSavedPlans(next);
+    return true;
   };
 
   const save = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
-    update({ ...plans, [trimmed]: { ...currentSnapshot(), savedAt: new Date().toISOString() } });
+    if (!update({ ...plans, [trimmed]: { ...currentSnapshot(), savedAt: new Date().toISOString() } })) return;
     onSaved(trimmed);
     setName("");
   };
@@ -72,8 +77,7 @@ export function PlansModal({
   const remove = (planName: string) => {
     const next = { ...plans };
     delete next[planName];
-    update(next);
-    onRemoved(planName);
+    if (update(next)) onRemoved(planName);
   };
 
   const exportPlan = (planName: string) => {
@@ -91,7 +95,7 @@ export function PlansModal({
   };
 
   const importPlan = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    setImportError("");
+    setPlanError("");
     const input = event.target;
     const file = input.files?.[0];
     input.value = "";
@@ -100,13 +104,13 @@ export function PlansModal({
       const data = JSON.parse(await file.text());
       const snapshot = toSnapshot(data);
       if (!snapshot) {
-        setImportError("Archivo inválido: no es un plan de Senéhorario.");
+        setPlanError("Archivo inválido: no es un plan de Senéhorario.");
         return;
       }
       const planName = data.name || file.name.replace(/\.json$/i, "");
       update({ ...plans, [planName]: { ...snapshot, savedAt: snapshot.savedAt || new Date().toISOString() } });
     } catch {
-      setImportError("No se pudo leer el archivo. Verifica que sea un JSON válido.");
+      setPlanError("No se pudo leer el archivo. Verifica que sea un JSON válido.");
     }
   };
 
@@ -179,7 +183,7 @@ export function PlansModal({
                 <input type="file" accept=".json,application/json" onChange={importPlan} className="sr-only" />
               </label>
             </div>
-            {importError && <p className="mb-2 text-xs text-danger">{importError}</p>}
+            {planError && <p role="alert" className="mb-2 text-xs text-danger">{planError}</p>}
 
             {names.length === 0 ? (
               <EmptyState icon="bi-bookmark" title="No hay planes guardados aún" />

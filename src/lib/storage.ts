@@ -47,8 +47,10 @@ function read<T>(key: string): T | null {
 function write(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch (error) {
     console.warn(`Could not save ${key} to localStorage.`, error);
+    return false;
   }
 }
 
