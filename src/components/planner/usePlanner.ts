@@ -156,7 +156,9 @@ export function usePlanner() {
   const [notice, setNotice] = useState<PlanNotice | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   /** When the selection was last checked against the live catalog. */
-  const [verifiedAt, setVerifiedAt] = useState<Date | null>(null);
+  const [verification, setVerification] = useState<{ sections: SelectedSections; at: Date } | null>(null);
+  const verifiedAt = verification?.sections === selection.sections ? verification.at : null;
+  const refreshId = useRef(0);
   const [saveFailed, setSaveFailed] = useState(false);
   const [activePlan, setActivePlanState] = useState<string | null>(null);
 
@@ -375,11 +377,14 @@ export function usePlanner() {
       const codes = Object.keys(sel.sections);
       if (codes.length === 0) return;
       const startVersion = version.current;
+      const id = ++refreshId.current;
       setRefreshing(true);
       const fresh = await fetchFreshCourses(codes);
+      if (refreshId.current !== id) return;
       setRefreshing(false);
       if (version.current !== startVersion) return; // the user changed the plan meanwhile
 
+      setVerification(null);
       // If nothing at all came back, the catalog is probably down or between
       // terms: don't wipe the plan, just say it couldn't be checked.
       if (Object.values(fresh).every((v) => v === "missing" || v === "error")) {
@@ -394,7 +399,9 @@ export function usePlanner() {
         typeof preferred === "number" ? preferred : { match: preferred, fallback: 0 },
       );
       setNotice(refreshNotice(result.changes));
-      if (!result.changes.some((c) => c.kind === "unverified" || c.kind === "notFound")) setVerifiedAt(new Date());
+      if (!result.changes.some((c) => c.kind === "unverified" || c.kind === "notFound")) {
+        setVerification({ sections: result.sections, at: new Date() });
+      }
     },
     [applySelection],
   );
@@ -454,8 +461,10 @@ export function usePlanner() {
     async (shared: SharedPlan, previous: PlanSnapshot | null) => {
       const codes = Object.keys(shared.courses);
       const startVersion = version.current;
+      const id = ++refreshId.current;
       setRefreshing(true);
       const fresh = await fetchFreshCourses(codes);
+      if (refreshId.current !== id) return;
       setRefreshing(false);
       if (version.current !== startVersion) return;
 
@@ -512,7 +521,7 @@ export function usePlanner() {
         { sections, meta, groups: shared.groups, pins: shared.pins },
         option.length > 0 ? { match: option, fallback: shared.optionIndex } : shared.optionIndex,
       );
-      if (!changes.some((c) => c.kind === "unverified")) setVerifiedAt(new Date());
+      if (changes.length === 0) setVerification({ sections, at: new Date() });
       // The shared selection isn't any of this browser's saved plans.
       setActivePlan(null);
       setNotice({

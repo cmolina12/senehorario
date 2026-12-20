@@ -9,3 +9,5 @@ Run locally with `npm run dev` on /planning. Use a disposable browser profile fo
 - **H6** With an existing selection, simulate quota exhaustion on savedPlans writes. Open a shared link. Verify the original selection stays open with a backup error and that failed saves never appear in Mis planes.
 
 - **M4** Throttle CPU and generate a large selection, then remove a course. During regeneration verify that NRCs, export, calendar clicks, saving, navigation and fit suggestions cannot use the previous option. Toggle image NRCs and check that download waits for the new preview.
+
+- **M5** Load a saved plan online, wait for verification, then switch offline and load another. The previous success timestamp must disappear. Reconnect and reload. Adding another section must invalidate verification, while browsing options must retain it.
