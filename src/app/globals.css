@@ -432,47 +432,6 @@
   border-left-style: dashed !important;
 }
 
-.fc .fc-timegrid-event.ptrm-combined::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    -55deg,
-    transparent,
-    transparent 7px,
-    color-mix(in srgb, var(--ev) 12%, transparent) 7px,
-    color-mix(in srgb, var(--ev) 12%, transparent) 14px
-  );
-  pointer-events: none;
-}
-
-/* Two courses (8A + 8B) sharing a slot */
-.fc .fc-timegrid-event.ptrm-split {
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--ev) var(--event-tint), var(--surface)) 50%,
-    color-mix(in srgb, var(--ev-b) var(--event-tint), var(--surface)) 50%
-  ) !important;
-}
-
-.ev-split {
-  display: flex;
-  height: 100%;
-}
-
-.ev-split > .ev {
-  flex: 1;
-  min-width: 0;
-}
-
-.ev-split > .ev + .ev {
-  border-left: 1px dashed var(--border-strong);
-}
-
-.ev-split > .ev:last-child .ev-badge {
-  background: color-mix(in srgb, var(--ev-b) 30%, transparent);
-}
-
 /* Blocked time (from Preferencias) */
 .fc .fc-bg-event.block-event {
   opacity: 1;
