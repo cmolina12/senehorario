@@ -2,6 +2,7 @@
 // Port of the Spring Boot CourseService: fetches raw sections and groups them
 // into Course -> Section -> Meeting.
 
+import { validDate, validTime } from "./date-time";
 import { GIVEN_NAMES } from "./given-names";
 import { NAME_FIXES } from "./professor-name-fixes";
 import { nameParts } from "./professors";
@@ -254,12 +255,14 @@ export function mapToDomain(raw: ApiCourse[]): Course[] {
       const start = parseTime(s.time_ini);
       const end = parseTime(s.time_fin);
       // Skip malformed entries instead of failing the whole search.
-      if (!start || !end) return [];
-      const room = `${s.building} ${s.classroom}`;
+      if (!start || !end || start >= end) return [];
+      const room = `${s.building ?? ""} ${s.classroom ?? ""}`.trim();
       // Fully online sections often list "- -" as the room; keep them recognizable.
       const location = a.campus?.toUpperCase() === "VIRTUAL" && !/[\p{L}\p{N}]/u.test(room) ? "VIRTUAL" : room;
       const startDate = parseDate(s.date_ini);
       const endDate = parseDate(s.date_fin);
+      if ((s.date_ini && !startDate) || (s.date_fin && !endDate)) return [];
+      if (startDate && endDate && startDate > endDate) return [];
       return parseDays(s).map((day): Meeting => ({ day, start, end, location, startDate, endDate }));
     });
     // Group rows by weekly slot (day + time) and expand dated rows into the
@@ -389,14 +392,15 @@ function isWeekly(sortedDates: string[]): boolean {
 
 /** "2027-01-25 00:00:00" -> "2027-01-25"; undefined when missing or malformed. */
 function parseDate(value: string | null | undefined): string | undefined {
-  const match = value?.match(/^(\d{4}-\d{2}-\d{2})/);
-  return match ? match[1] : undefined;
+  const iso = typeof value === "string" ? value.split(/[ T]/)[0] : undefined;
+  return validDate(iso) ? iso : undefined;
 }
 
 /** "0630" -> "06:30:00"; returns null when malformed. */
 export function parseTime(hhmm: string | null): string | null {
-  if (!hhmm || !/^\d{4}/.test(hhmm)) return null;
-  return `${hhmm.slice(0, 2)}:${hhmm.slice(2, 4)}:00`;
+  if (typeof hhmm !== "string" || !/^\d{4}$/.test(hhmm)) return null;
+  const time = `${hhmm.slice(0, 2)}:${hhmm.slice(2)}:00`;
+  return validTime(time) ? time : null;
 }
 
 const DAY_ORDER: DayOfWeek[] = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];

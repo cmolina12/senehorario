@@ -304,3 +304,15 @@ it("does not extend one date range with another range's hours", () => {
   ] })])[0].sections;
   expect(s.meetings.map((m) => m.end)).toEqual(["07:50:00", "08:50:00"]);
 });
+
+it("skips invalid calendar rows while keeping valid meetings of the same section", () => {
+  const base = { ...raw().schedules![0], i: null, classroom: null, building: null };
+  const [s] = mapToDomain([raw({ schedules: [
+    { ...base, time_ini: "0000x" }, { ...base, time_fin: "2961" },
+    { ...base, time_fin: "0600" }, { ...base, time_fin: "0630" },
+    { ...base, date_ini: "2027-02-29", date_fin: "2027-03-01" },
+    { ...base, date_ini: "2027-13-01", date_fin: "2027-12-01" }, base,
+  ] })])[0].sections;
+  expect(s.meetings).toEqual([{ day: "MONDAY", start: "06:30:00", end: "07:50:00", location: "" }]);
+  expect(s.sessions).toBeUndefined();
+});
