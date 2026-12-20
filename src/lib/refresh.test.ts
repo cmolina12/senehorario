@@ -88,3 +88,12 @@ describe("reconcileSelection", () => {
     expect(result.changes).toEqual([]);
   });
 });
+
+it("reports moved exams and changed cycles even when the weekly times match", () => {
+  const s = section("11", "MONDAY", "08:00");
+  const exam = (date: string) => ({ ...s.meetings[0], startDate: date, endDate: date });
+  const old = { ...s, sessions: [exam("2027-02-01")] };
+  for (const next of [{ ...old, sessions: [exam("2027-02-08")] }, { ...old, ptrm: "8B" }]) {
+    expect(reconcileSelection({ A: [old] }, meta, { A: course("A", [next]) }).changes[0].kind).toBe("timeChanged");
+  }
+});
