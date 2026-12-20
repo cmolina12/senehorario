@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/format";
+import { useModalFocus } from "@/lib/use-modal-focus";
 import { usePresence } from "@/lib/use-presence";
 import { EmptyState, IconButton } from "@/components/ui";
 import { persistSavedPlans, toSnapshot, type PlanSnapshot, type SavedPlans } from "@/lib/storage";
@@ -46,8 +47,9 @@ export function PlansModal({
   onClose,
 }: Props) {
   const { rendered, closing } = usePresence(open ? true : null);
+  const dialogRef = useModalFocus(open);
   const [name, setName] = useState("");
-  const [importError, setImportError] = useState("");
+  const [planError, setPlanError] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -57,14 +59,19 @@ export function PlansModal({
   }, [open, onClose]);
 
   const update = (next: SavedPlans) => {
+    if (!persistSavedPlans(next)) {
+      setPlanError("No pudimos guardar los cambios. Revisa el espacio y los permisos del navegador.");
+      return false;
+    }
+    setPlanError("");
     onPlansChange(next);
-    persistSavedPlans(next);
+    return true;
   };
 
   const save = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
-    update({ ...plans, [trimmed]: { ...currentSnapshot(), savedAt: new Date().toISOString() } });
+    if (!update({ ...plans, [trimmed]: { ...currentSnapshot(), savedAt: new Date().toISOString() } })) return;
     onSaved(trimmed);
     setName("");
   };
@@ -72,8 +79,7 @@ export function PlansModal({
   const remove = (planName: string) => {
     const next = { ...plans };
     delete next[planName];
-    update(next);
-    onRemoved(planName);
+    if (update(next)) onRemoved(planName);
   };
 
   const exportPlan = (planName: string) => {
@@ -91,7 +97,7 @@ export function PlansModal({
   };
 
   const importPlan = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    setImportError("");
+    setPlanError("");
     const input = event.target;
     const file = input.files?.[0];
     input.value = "";
@@ -100,13 +106,13 @@ export function PlansModal({
       const data = JSON.parse(await file.text());
       const snapshot = toSnapshot(data);
       if (!snapshot) {
-        setImportError("Archivo inválido: no es un plan de Senéhorario.");
+        setPlanError("Archivo inválido: no es un plan de Senéhorario.");
         return;
       }
       const planName = data.name || file.name.replace(/\.json$/i, "");
       update({ ...plans, [planName]: { ...snapshot, savedAt: snapshot.savedAt || new Date().toISOString() } });
     } catch {
-      setImportError("No se pudo leer el archivo. Verifica que sea un JSON válido.");
+      setPlanError("No se pudo leer el archivo. Verifica que sea un JSON válido.");
     }
   };
 
@@ -120,6 +126,8 @@ export function PlansModal({
         "fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4",
         closing && "pointer-events-none",
       )}
+      ref={dialogRef}
+      inert={closing}
       role="dialog"
       aria-modal="true"
       aria-labelledby="plans-title"
@@ -154,7 +162,7 @@ export function PlansModal({
           >
             <input
               type="text"
-              autoFocus
+              data-initial-focus
               className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm placeholder:text-fg-muted focus:border-accent focus:ring-3 focus:ring-accent/25 focus:outline-none"
               placeholder={canSave ? "Nombre para el plan actual" : "Agrega cursos para guardar un plan"}
               aria-label="Nombre del plan"
@@ -179,7 +187,7 @@ export function PlansModal({
                 <input type="file" accept=".json,application/json" onChange={importPlan} className="sr-only" />
               </label>
             </div>
-            {importError && <p className="mb-2 text-xs text-danger">{importError}</p>}
+            {planError && <p role="alert" className="mb-2 text-xs text-danger">{planError}</p>}
 
             {names.length === 0 ? (
               <EmptyState icon="bi-bookmark" title="No hay planes guardados aún" />

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CardSkeletons, EmptyState } from "@/components/ui";
 import { clockTime, plural } from "@/lib/format";
-import { filterCourses, hasActiveFilters, NO_FILTERS, type SearchFilters } from "@/lib/search-filters";
+import { filterCourses, hasActiveFilters, NO_FILTERS, type FitContext, type SearchFilters } from "@/lib/search-filters";
 import { loadSearchFilters, saveSearchFilters } from "@/lib/storage";
 import { formatTerm } from "@/lib/terms";
 import type { Course, ScheduledSection, Section } from "@/lib/types";
@@ -13,6 +13,7 @@ import { SectionRow } from "./SectionRow";
 import type { CourseSearch } from "./useCourseSearch";
 
 interface Props {
+  fitContext: FitContext;
   search: CourseSearch;
   /** Search results narrowed to the active term. */
   courses: Course[];
@@ -33,6 +34,7 @@ const inputClass =
   "h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-muted transition focus:border-accent focus:ring-3 focus:ring-accent/25 focus:outline-none";
 
 export function SearchTab({
+  fitContext,
   search,
   courses,
   term,
@@ -62,7 +64,7 @@ export function SearchTab({
   };
 
   const filtering = hasActiveFilters(filters);
-  const filtered = useMemo(() => filterCourses(courses, filters, schedule), [courses, filters, schedule]);
+  const filtered = useMemo(() => filterCourses(courses, filters, schedule, fitContext), [courses, filters, schedule, fitContext]);
   const shownSections = filtered.reduce((n, c) => n + c.sections.length, 0);
   const totalSections = courses.reduce((n, c) => n + c.sections.length, 0);
 

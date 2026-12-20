@@ -1,6 +1,7 @@
 // Schedule generation. Port of the Spring Boot ScheduleService, now run in the
 // browser so there is no round trip per selection change.
 
+import { firstOccurrence } from "./ics";
 import { sectionKey, type Meeting, type ScheduledSection, type Section } from "./types";
 
 /**
@@ -49,7 +50,16 @@ export function meetingsOverlap(m1: Meeting, m2: Meeting): boolean {
  */
 function sameWeeks(m1: Meeting, a: Section, m2: Meeting, b: Section): boolean {
   if (m1.startDate && m1.endDate && m2.startDate && m2.endDate) {
-    return m1.startDate <= m2.endDate && m2.startDate <= m1.endDate;
+    const start = m1.startDate > m2.startDate ? m1.startDate : m2.startDate;
+    const end = m1.endDate < m2.endDate ? m1.endDate : m2.endDate;
+    if (start > end) return false;
+    // Older plans may use term boundaries instead of the actual first weekday.
+    let date = firstOccurrence(start, m1.day);
+    while (date <= end) {
+      if (!m1.excludedDates?.includes(date) && !m2.excludedDates?.includes(date)) return true;
+      date = new Date(Date.parse(date) + 7 * 86_400_000).toISOString().slice(0, 10);
+    }
+    return false;
   }
   return ptrmOverlaps(a.ptrm, b.ptrm);
 }
@@ -75,6 +85,7 @@ export function generateAllSchedules<T extends Section>(
   limit = MAX_SCHEDULES,
   /** Pairs that can't go together for another reason (a companion of another main section). */
   incompatible: (a: T, b: T) => boolean = () => false,
+  expired: () => boolean = () => false,
 ): T[][] {
   const results: T[][] = [];
   const current: T[] = [];
@@ -86,6 +97,7 @@ export function generateAllSchedules<T extends Section>(
       return;
     }
     for (const sec of candidates[idx]) {
+      if (results.length >= limit || expired()) return;
       if (current.some((chosen) => sectionsConflict(chosen, sec) || incompatible(chosen, sec))) continue;
       current.push(sec);
       backtrack(idx + 1);
@@ -136,7 +148,11 @@ export function mergeHalfSemesterPairs(schedules: ScheduledSection[][]): Schedul
     let partner: { j: number; half: ScheduledSection } | null = null;
     for (const { half, key } of halvesOf[i]) {
       const opposite = half.ptrm === "8A" ? "8B" : "8A";
-      const j = byKey.get(`${key}#${opposite}`)?.find((j) => j > i && !used.has(j));
+      const j = byKey.get(`${key}#${opposite}`)?.find((j) => {
+        if (j <= i || used.has(j)) return false;
+        const other = halvesOf[j].find((h) => h.key === key && h.half.ptrm === opposite)!.half;
+        return !sectionsConflict(half, other);
+      });
       if (j !== undefined && (!partner || j < partner.j)) {
         partner = { j, half: halvesOf[j].find((h) => h.key === key && h.half.ptrm === opposite)!.half };
       }
@@ -165,19 +181,21 @@ export type NoScheduleReason =
 export function explainNoSchedules<T extends Section>(
   candidates: T[][],
   incompatible: (a: T, b: T) => boolean = () => false,
+  expired: () => boolean = () => false,
 ): NoScheduleReason {
   const clash = (a: T, b: T) => sectionsConflict(a, b) || incompatible(a, b);
   const pairs: [number, number][] = [];
   for (let i = 0; i < candidates.length; i++) {
     for (let j = i + 1; j < candidates.length; j++) {
-      if (candidates[i].every((a) => candidates[j].every((b) => clash(a, b)))) pairs.push([i, j]);
+      if (expired()) return { kind: "unknown" };
+      if (candidates[i].every((a) => candidates[j].every((b) => !expired() && clash(a, b)))) pairs.push([i, j]);
     }
   }
   if (pairs.length > 0) return { kind: "pairs", pairs };
 
   const slots = candidates
     .map((_, i) => i)
-    .filter((i) => generateAllSchedules(candidates.filter((_, j) => j !== i), 1, incompatible).length > 0);
+    .filter((i) => generateAllSchedules(candidates.filter((_, j) => j !== i), 1, incompatible, expired).length > 0);
   return slots.length > 0 ? { kind: "removable", slots } : { kind: "unknown" };
 }
 

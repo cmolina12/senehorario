@@ -49,3 +49,15 @@ describe("runScheduleJob", () => {
     expect(result.reason).toEqual({ kind: "pairs", pairs: [[0, 1]] });
   });
 });
+
+it("never combines cycles that overlap on an actual date", () => {
+  const halves = ["8A", "8B"].map((cycle) => section("A", cycle, "MONDAY", "09:30", cycle));
+  for (const s of halves) Object.assign(s.meetings[0], { startDate: "2027-02-01", endDate: "2027-02-08" });
+  expect(runScheduleJob(job([halves])).options).toHaveLength(2);
+});
+
+it("does not diagnose a clash when the budget expires before the first valid option", () => {
+  const input = job([[section("A", "1", "MONDAY", "09:30")]]);
+  expect(runScheduleJob({ ...input, budgetMs: 0 })).toMatchObject({ complete: false, options: [], reason: null });
+  expect(runScheduleJob(input).options).toHaveLength(1);
+});

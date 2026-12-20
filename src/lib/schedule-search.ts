@@ -66,6 +66,7 @@ const WEEKS_OF: Record<string, number[]> = { "8A": [0], "8B": [1] };
 export function findBestSchedules<T extends Section>(candidates: T[][], options: SearchOptions<T>): SearchResult<T> {
   const { mode, limit = MAX_SCHEDULES, incompatible = () => false, budgetMs = Infinity, maxSteps = Infinity } = options;
   const now = options.now ?? (() => performance.now());
+  const deadline = now() + budgetMs;
   const n = candidates.length;
   if (n === 0 || candidates.some((c) => c.length === 0)) return { schedules: [], complete: true, more: false, steps: 0 };
 
@@ -86,18 +87,25 @@ export function findBestSchedules<T extends Section>(candidates: T[][], options:
 
   // compat[d][j][k]: bitset of the sections of slot k (k > d) that go with section j of slot d.
   const words = slots.map((list) => Math.ceil(list.length / 32));
-  const compat = slots.map((list, d) =>
-    list.map((a) =>
-      slots.map((other, k) => {
-        if (k <= d) return null;
+  const compat: Uint32Array[][][] = [];
+  let pairs = 0;
+  for (const [d, list] of slots.entries()) {
+    compat[d] = [];
+    for (const [j, a] of list.entries()) {
+      compat[d][j] = [];
+      for (let k = d + 1; k < n; k++) {
         const bits = new Uint32Array(words[k]);
-        other.forEach((b, i) => {
+        for (let i = 0; i < slots[k].length; i++) {
+          if ((pairs++ & 1023) === 0 && now() >= deadline) {
+            return { schedules: [], complete: false, more: true, steps: 0 };
+          }
+          const b = slots[k][i];
           if (!sectionsConflict(a.section, b.section) && !incompatible(a.section, b.section)) bits[i >>> 5] |= 1 << (i & 31);
-        });
-        return bits;
-      }),
-    ),
-  );
+        }
+        compat[d][j][k] = bits;
+      }
+    }
+  }
 
   // allowed[d][k]: sections of slot k still possible after placing slots 0..d-1.
   const allowed = slots.map(() => slots.map((_, k) => new Uint32Array(words[k])));
@@ -115,7 +123,6 @@ export function findBestSchedules<T extends Section>(candidates: T[][], options:
   let steps = 0;
   let stopped = false;
   let more = false;
-  const deadline = now() + budgetMs;
   const cmp = compareStats(mode);
   const worse = (a: Kept<T>, b: Kept<T>) => cmp(a.stats, b.stats) > 0 || (cmp(a.stats, b.stats) === 0 && a.seq > b.seq);
 
@@ -142,7 +149,7 @@ export function findBestSchedules<T extends Section>(candidates: T[][], options:
       if (stopped) return;
       if (!(mine[i >>> 5] & (1 << (i & 31)))) continue;
       const x = slots[d][i];
-      if (++steps >= maxSteps || ((steps & 1023) === 0 && now() > deadline)) {
+      if (++steps >= maxSteps || (((steps - 1) & 1023) === 0 && now() >= deadline)) {
         stopped = true;
         return;
       }
@@ -156,7 +163,7 @@ export function findBestSchedules<T extends Section>(candidates: T[][], options:
       for (let k = d + 1; k < n && !dead; k++) {
         const into = allowed[d + 1][k];
         const from = allowed[d][k];
-        const bits = compat[d][i][k]!;
+        const bits = compat[d][i][k];
         let any = 0;
         for (let w = 0; w < into.length; w++) any |= into[w] = from[w] & bits[w];
         dead = any === 0;

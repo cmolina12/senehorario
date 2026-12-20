@@ -6,7 +6,7 @@ import * as api from "@/lib/api";
 import { DEPARTMENTS, FIT_ATTRS, fitSourceLabel, type FitSource } from "@/lib/fit-sources";
 import { CBU_AREA_FILTERS, cn, plural } from "@/lib/format";
 import { programName } from "@/lib/reservations";
-import { filterCourses, hasActiveFilters, NO_FILTERS, type SearchFilters } from "@/lib/search-filters";
+import { filterCourses, hasActiveFilters, NO_FILTERS, type FitContext, type SearchFilters } from "@/lib/search-filters";
 import { coursesInTerm } from "@/lib/terms";
 import type { Course, ScheduledSection, Section } from "@/lib/types";
 import { CourseCard } from "./CourseCard";
@@ -15,6 +15,7 @@ import { SectionRow } from "./SectionRow";
 import type { FitCoursesState } from "./useFitCourses";
 
 interface Props {
+  fitContext: FitContext;
   source: FitSource;
   onSourceChange: (source: FitSource) => void;
   fit: FitCoursesState;
@@ -33,6 +34,7 @@ interface Props {
 const NARROWING_ATTRS = FIT_ATTRS.filter((a) => a.code !== "INGL");
 
 export function FitTab({
+  fitContext,
   source,
   onSourceChange,
   fit,
@@ -59,12 +61,13 @@ export function FitTab({
       .filter((course) => !isCbu || !areaFilter || course.code.startsWith(`CBU${areaFilter}`))
       .map((course) => ({
         ...course,
+        sectionIds: !narrows || fit.truncated ? null : course.sectionIds,
         sections: course.sections.filter(
           (s) => !narrows || attrFilters.length === 0 || attrFilters.some((f) => s.attrs?.includes(f)),
         ),
       }));
-    return filterCourses(pool, { ...filters, fitsSchedule: true }, schedule);
-  }, [fit.courses, term, schedule, isCbu, narrows, areaFilter, attrFilters, filters]);
+    return filterCourses(pool, { ...filters, fitsSchedule: true }, schedule, fitContext);
+  }, [fitContext, fit.courses, fit.truncated, term, schedule, isCbu, narrows, areaFilter, attrFilters, filters]);
 
   if (!schedule) {
     return (
@@ -343,4 +346,3 @@ const fold = (text: string) =>
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .trim();
-

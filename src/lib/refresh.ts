@@ -26,6 +26,19 @@ const meetingsSignature = (s: Pick<Section, "meetings" | "sessions">) =>
     .sort()
     .join("|");
 
+function scheduleChanged(old: Section, current: Section): boolean {
+  if (old.ptrm !== current.ptrm || meetingsSignature(old) !== meetingsSignature(current)) return true;
+  const dates = (s: Section) => {
+    const rows = [...s.meetings, ...(s.sessions ?? [])];
+    // A legacy snapshot may only know the time of a session.
+    return rows.filter((m) => m.startDate && m.endDate).map((m) =>
+      `${m.day}-${toMinutes(m.start)}-${toMinutes(m.end)}-${m.startDate}-${m.endDate}-${m.excludedDates?.join() ?? ""}`
+    ).sort().join("|");
+  };
+  const previous = dates(old);
+  return !!previous && previous !== dates(current);
+}
+
 export function reconcileSelection(
   sections: SelectedSections,
   meta: SelectedMeta,
@@ -67,7 +80,7 @@ export function reconcileSelection(
         courseChanges.push({ kind: "removed", ...ref });
         continue;
       }
-      if (meetingsSignature(current) !== meetingsSignature(old)) {
+      if (scheduleChanged(old, current)) {
         courseChanges.push({ kind: "timeChanged", ...ref });
       }
       if (current.availableSeats === 0 && old.availableSeats > 0) {

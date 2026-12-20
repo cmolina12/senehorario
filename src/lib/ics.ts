@@ -114,13 +114,16 @@ export function buildIcs(schedule: ScheduledSection[], calendarName: string, now
 
       lines.push(
         "BEGIN:VEVENT",
-        `UID:${section.term}-${section.nrc}-${m.day}-${compactTime(m.start)}${m.startDate === m.endDate ? `-${compactDate(first)}` : ""}@senehorario.cmolina.xyz`,
+        `UID:${section.term}-${section.nrc}-${m.day}-${compactTime(m.start)}-${compactDate(first)}-${compactTime(m.end)}@senehorario.cmolina.xyz`,
         `DTSTAMP:${utcStamp(now)}`,
         `DTSTART;TZID=${TZ}:${compactDate(first)}T${compactTime(m.start)}`,
         `DTEND;TZID=${TZ}:${compactDate(first)}T${compactTime(m.end)}`,
       );
       // A one-day row is a single session, not a weekly class.
       if (m.endDate > first) lines.push(`RRULE:FREQ=WEEKLY;UNTIL=${untilUtc(m.endDate)}`);
+      for (const date of m.excludedDates ?? []) {
+        lines.push(`EXDATE;TZID=${TZ}:${compactDate(date)}T${compactTime(m.start)}`);
+      }
       lines.push(
         `SUMMARY:${escapeText(title)}`,
         `LOCATION:${escapeText(formatLocation(m.location))}`,

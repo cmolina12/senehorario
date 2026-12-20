@@ -114,3 +114,33 @@ describe("toSearchFilters", () => {
     expect(hasActiveFilters(NO_FILTERS)).toBe(false);
   });
 });
+
+it("preserves hidden main sections for companion matching without trusting partial queries", () => {
+  const main = course("ECON2107", [section("1", { sectionId: "A" }), section("2", { sectionId: "B", availableSeats: 0 })]);
+  const filters = { ...NO_FILTERS, withSeats: true };
+  const [visible] = filterCourses([main], filters, null);
+  expect(visible.sections).toHaveLength(1);
+  expect(visible.sectionIds).toEqual(["A", "B"]);
+  expect(filterCourses([{ ...main, sectionIds: null }], filters, null)[0].sectionIds).toBeNull();
+});
+
+it("does not interpret missing or evening-only session times as mornings", () => {
+  const evening = { day: "FRIDAY" as const, start: "18:00", end: "19:00", location: "" };
+  const pool = [course("C", [section("1", { meetings: [] }), section("2", { meetings: [], sessions: [evening] })])];
+  expect(filterCourses(pool, NO_FILTERS, null)[0].sections).toHaveLength(2);
+  expect(filterCourses(pool, { ...NO_FILTERS, timeOfDay: "manana" }, null)).toEqual([]);
+});
+
+it("checks companion, pin and hard constraints when suggesting fits", async () => {
+  const { DEFAULT_PREFERENCES } = await import("./preferences");
+  const current = [{ ...section("1", { sectionId: "A" }), courseCode: "ECON2107" }];
+  const companions = [course("ECON2107C", [
+    section("2", { sectionId: "B1" }, "TUESDAY"),
+    section("3", { sectionId: "A1" }, "TUESDAY"),
+    section("4", { sectionId: "A2" }, "FRIDAY"),
+  ])];
+  const ctx = { preferences: { ...DEFAULT_PREFERENCES, freeDays: ["FRIDAY" as const] }, groups: [], pins: {}, meta: {} };
+  const filters = { ...NO_FILTERS, fitsSchedule: true };
+  expect(nrcs(filterCourses(companions, filters, current, ctx))).toEqual(["ECON2107C:3"]);
+  expect(filterCourses(companions, filters, current, { ...ctx, pins: { ECON2107C: "4" } })).toEqual([]);
+});

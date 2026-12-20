@@ -18,6 +18,7 @@ export interface Meeting {
   location: string; // building + classroom
   startDate?: string; // first day the meeting runs, "YYYY-MM-DD" (missing in older saved plans)
   endDate?: string; // last day it runs
+  excludedDates?: string[]; // weeks explicitly absent from the catalog rows
 }
 
 export interface Section {
@@ -45,6 +46,8 @@ export interface Course {
   title: string;
   credits: number;
   sections: Section[];
+  /** IDs before local filters. null means the catalog query itself was partial. */
+  sectionIds?: string[] | null;
 }
 
 /** A section tagged with the course it belongs to, as used in generated schedules. */
@@ -66,3 +69,5 @@ export const sectionKey = (s: Pick<Section, "term" | "nrc">) => `${s.term}-${s.n
 
 export type SelectedSections = Record<string, Section[]>;
 export type SelectedMeta = Record<string, CourseMeta>;
+
+export const hasNoTime = (s: Section) => !s.meetings.length && !s.sessions?.length;

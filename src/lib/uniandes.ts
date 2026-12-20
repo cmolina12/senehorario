@@ -2,6 +2,7 @@
 // Port of the Spring Boot CourseService: fetches raw sections and groups them
 // into Course -> Section -> Meeting.
 
+import { validDate, validTime } from "./date-time";
 import { GIVEN_NAMES } from "./given-names";
 import { NAME_FIXES } from "./professor-name-fixes";
 import { nameParts } from "./professors";
@@ -87,7 +88,7 @@ async function fetchRaw(
     // Seat counts change constantly, so searches always hit the catalog;
     // only aggregate stats opt into caching.
     ...(revalidate ? { next: { revalidate } } : { cache: "no-store" as const }),
-    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
+    signal: AbortSignal.timeout(timeoutMs ?? 20_000),
     // The catalog's firewall rejects some default client user agents.
     headers: { "User-Agent": "Mozilla/5.0 (compatible; Senehorario)", Accept: "application/json" },
   });
@@ -95,7 +96,11 @@ async function fetchRaw(
     throw new Error(`Uniandes API responded ${res.status}`);
   }
   const data: unknown = await res.json();
-  return Array.isArray(data) ? (data as ApiCourse[]) : [];
+  if (!Array.isArray(data) || !data.every((row) =>
+    row && ["class", "course", "nrc", "term", "section", "title", "ptrm"].every((key) => typeof row[key] === "string") &&
+    (row.schedules === null || Array.isArray(row.schedules))
+  )) throw new Error("Invalid catalog course list");
+  return data;
 }
 
 /**
@@ -149,7 +154,7 @@ const API_ROOT = API_BASE_URL.replace(/\/courses\/?$/, "");
 const CATALOG_HEADERS = { "User-Agent": "Mozilla/5.0 (compatible; Senehorario)", Accept: "application/json" };
 
 async function fetchCatalog<T>(path: string, revalidate: number): Promise<T> {
-  const res = await fetch(`${API_ROOT}${path}`, { next: { revalidate }, headers: CATALOG_HEADERS });
+  const res = await fetch(`${API_ROOT}${path}`, { next: { revalidate }, headers: CATALOG_HEADERS, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`Uniandes API responded ${res.status}`);
   return (await res.json()) as T;
 }
@@ -172,7 +177,8 @@ interface ApiQuota {
  */
 export async function getReservations(term: string, nrc: string): Promise<ProgramQuota[]> {
   const raw = await fetchCatalog<ApiQuota[]>(`/reservations-quotas/${nrc}${term}`, 2 * 60);
-  return (Array.isArray(raw) ? raw : [])
+  if (!Array.isArray(raw) || raw.some((q) => !q || !("cod_progra" in q))) throw new Error("Invalid catalog quotas");
+  return raw
     .filter((q) => q.cod_progra)
     .map((q) => ({
       code: q.cod_progra!,
@@ -197,16 +203,19 @@ export async function getCourseDetails(term: string, ptrm: string, nrc: string):
     `/courseDetails?${new URLSearchParams({ term, ptrm, nrc })}`,
     60 * 60,
   );
-  return {
-    prereq: (Array.isArray(raw?.prereq) ? raw.prereq : []).filter((p) => typeof p?.code === "string"),
-    restr: Array.isArray(raw?.restr) ? raw.restr : [],
-  };
+  if (!Array.isArray(raw?.prereq) || !Array.isArray(raw.restr) ||
+    raw.prereq.some((p) => typeof p?.code !== "string" || typeof p.descr !== "string") ||
+    raw.restr.some((r) => !r || (r.type != null && typeof r.type !== "string") ||
+      (r.desc != null && (!Array.isArray(r.desc) || r.desc.some((d) => typeof d !== "string"))))
+  ) throw new Error("Invalid catalog details");
+  return { prereq: raw.prereq, restr: raw.restr };
 }
 
 /** Department codes and names ("ISIS" -> "INGENIERIA DE SISTEMAS") for a term. */
 export async function getDepartments(term: string): Promise<{ code: string; name: string }[]> {
   const raw = await fetchCatalog<{ prefix?: string; name?: string }[]>(`/programs?term=${term}&ptrm=1`, 24 * 60 * 60);
-  return (Array.isArray(raw) ? raw : [])
+  if (!Array.isArray(raw) || raw.some((d) => !d || !("prefix" in d))) throw new Error("Invalid catalog departments");
+  return raw
     .filter((d) => d.prefix && d.name && d.prefix !== "TEST")
     .map((d) => ({ code: d.prefix!, name: cleanTitle(d.name!) }));
 }
@@ -246,12 +255,14 @@ export function mapToDomain(raw: ApiCourse[]): Course[] {
       const start = parseTime(s.time_ini);
       const end = parseTime(s.time_fin);
       // Skip malformed entries instead of failing the whole search.
-      if (!start || !end) return [];
-      const room = `${s.building} ${s.classroom}`;
+      if (!start || !end || start >= end) return [];
+      const room = `${s.building ?? ""} ${s.classroom ?? ""}`.trim();
       // Fully online sections often list "- -" as the room; keep them recognizable.
       const location = a.campus?.toUpperCase() === "VIRTUAL" && !/[\p{L}\p{N}]/u.test(room) ? "VIRTUAL" : room;
       const startDate = parseDate(s.date_ini);
       const endDate = parseDate(s.date_fin);
+      if ((s.date_ini && !startDate) || (s.date_fin && !endDate)) return [];
+      if (startDate && endDate && startDate > endDate) return [];
       return parseDays(s).map((day): Meeting => ({ day, start, end, location, startDate, endDate }));
     });
     // Group rows by weekly slot (day + time) and expand dated rows into the
@@ -287,7 +298,10 @@ export function mapToDomain(raw: ApiCourse[]): Course[] {
         // Leave dates out entirely rather than half-filled.
         meetings.push({ day, start, end, location });
       } else if (isWeekly(sorted)) {
-        meetings.push({ day, start, end, location, startDate: sorted[0], endDate: sorted.at(-1) });
+        const startDate = sorted[0];
+        const endDate = sorted.at(-1)!;
+        const excludedDates = weeklyDates(startDate, endDate, day).filter((date) => !dates.has(date));
+        meetings.push({ day, start, end, location, startDate, endDate, ...(excludedDates.length && { excludedDates }) });
       } else {
         for (const date of sorted) sessions.push({ day, start, end, location: dates.get(date)!, startDate: date, endDate: date });
       }
@@ -343,19 +357,17 @@ function mergeOverlapping(meetings: Meeting[]): Meeting[] {
   const merged: Meeting[] = [];
   for (const m of meetings) {
     const prev = merged.at(-1);
-    if (!prev || prev.day !== m.day || m.start >= prev.end) {
+    // A longer block is accurate only when both times run on the same dates.
+    if (
+      !prev || prev.day !== m.day || m.start >= prev.end ||
+      prev.startDate !== m.startDate || prev.endDate !== m.endDate ||
+      prev.excludedDates?.join() !== m.excludedDates?.join()
+    ) {
       merged.push({ ...m });
       continue;
     }
     if (m.end > prev.end) prev.end = m.end;
     if (!prev.location.split(" / ").includes(m.location)) prev.location += ` / ${m.location}`;
-    if (prev.startDate && prev.endDate && m.startDate && m.endDate) {
-      if (m.startDate < prev.startDate) prev.startDate = m.startDate;
-      if (m.endDate > prev.endDate) prev.endDate = m.endDate;
-    } else {
-      delete prev.startDate;
-      delete prev.endDate;
-    }
   }
   return merged;
 }
@@ -380,14 +392,15 @@ function isWeekly(sortedDates: string[]): boolean {
 
 /** "2027-01-25 00:00:00" -> "2027-01-25"; undefined when missing or malformed. */
 function parseDate(value: string | null | undefined): string | undefined {
-  const match = value?.match(/^(\d{4}-\d{2}-\d{2})/);
-  return match ? match[1] : undefined;
+  const iso = typeof value === "string" ? value.split(/[ T]/)[0] : undefined;
+  return validDate(iso) ? iso : undefined;
 }
 
 /** "0630" -> "06:30:00"; returns null when malformed. */
 export function parseTime(hhmm: string | null): string | null {
-  if (!hhmm || !/^\d{4}/.test(hhmm)) return null;
-  return `${hhmm.slice(0, 2)}:${hhmm.slice(2, 4)}:00`;
+  if (typeof hhmm !== "string" || !/^\d{4}$/.test(hhmm)) return null;
+  const time = `${hhmm.slice(0, 2)}:${hhmm.slice(2)}:00`;
+  return validTime(time) ? time : null;
 }
 
 const DAY_ORDER: DayOfWeek[] = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];

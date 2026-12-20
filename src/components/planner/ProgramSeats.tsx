@@ -7,7 +7,7 @@ import {
   isMyProgram,
   isProfileEmpty,
   OTHER_PROGRAMS,
-  profileMissesBroad,
+  quotaUncertain,
   quotaForMe,
   quotaKey,
   quotaLabel,
@@ -40,7 +40,8 @@ export function ProgramSeats({
   }
   if (quotas.length === 0) return null;
 
-  const mine = quotaForMe(quotas, profile);
+  const uncertain = quotaUncertain(quotas, profile);
+  const mine = uncertain ? null : quotaForMe(quotas, profile);
   // Single programs, then faculty or level groups, then everyone else, which
   // most students use. Groups with no seats at all are left out.
   const order = (q: ProgramQuota) => (isEveryoneElse(q) ? 2 : isBroadGroup(q) ? 1 : 0);
@@ -85,10 +86,14 @@ export function ProgramSeats({
 
       {/* One short note: what it means for you, then where to change it. */}
       <p className="text-xs leading-relaxed text-fg-muted">
-        <span className={mine ? "text-fg-secondary" : "font-medium text-warning"}>{explain(mine, ownGroups.length, groups, profile)}</span>{" "}
-        {profileMissesBroad(groups, profile)
-          ? "Hay cupos para toda una facultad o nivel. Elige los tuyos en Preferencias para saber si te tocan."
-          : !isProfileEmpty(profile) && "Puedes cambiarlo en Preferencias."}
+        {uncertain ? (
+          "Completa tu programa, facultad y nivel en Preferencias para identificar tu grupo."
+        ) : (
+          <>
+            <span className={mine ? "text-fg-secondary" : "font-medium text-warning"}>{explain(mine, ownGroups.length, groups, profile)}</span>{" "}
+            {!isProfileEmpty(profile) && "Puedes cambiarlo en Preferencias."}
+          </>
+        )}
       </p>
     </div>
   );

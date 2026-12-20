@@ -82,14 +82,15 @@ describe("scheduleToEvents", () => {
     expect(events[0].title).toContain("06:30–07:50");
   });
 
-  it("splits overlapping 8A/8B sections of different courses into one event", () => {
+  it("gives overlapping cycles separate keyboard targets and exact times", () => {
     const events = scheduleToEvents([
       section("1", "AAAA1000", [["MONDAY", "09:00:00", "10:20:00"]], "8A"),
-      section("2", "BBBB1000", [["MONDAY", "09:00:00", "10:50:00"]], "8B"),
+      section("2", "BBBB1000", [["MONDAY", "08:30:00", "10:50:00"]], "8B"),
     ]);
-    expect(events).toHaveLength(1);
-    expect(events[0].classNames).toEqual(["ptrm-split"]);
-    expect(events[0].end).toBe("2025-07-28T10:50:00");
+    expect(events.map((e) => [e.start, e.end, e.extendedProps?.section.nrc])).toEqual([
+      ["2025-07-28T09:00:00", "2025-07-28T10:20:00", "1"],
+      ["2025-07-28T08:30:00", "2025-07-28T10:50:00", "2"],
+    ]);
   });
 });
 
@@ -146,4 +147,15 @@ describe("titleCase", async () => {
     expect(titleCase("ARTE EN COLOMBIA (TIPO E)")).toBe("Arte en Colombia (Tipo E)");
     expect(titleCase("ALICIA PEREZ GUTIERREZ")).toBe("Alicia Perez Gutierrez");
   });
+});
+
+it("keeps both ADMI3412 times and warns about both NRCs", async () => {
+  const { optionSummary } = await import("./highlights");
+  const { scheduleStats } = await import("./preferences");
+  const schedule = [
+    section("64024", "ADMI3412", [["MONDAY", "11:00", "12:20"]], "8A"),
+    section("86748", "ADMI3412", [["MONDAY", "12:30", "13:50"]], "8B"),
+  ];
+  expect(scheduleToEvents(schedule).map((e) => e.start)).toEqual(["2025-07-28T11:00:00", "2025-07-28T12:30:00"]);
+  expect(optionSummary(schedule, scheduleStats(schedule)).notes[0].text).toMatch(/ADMI3412.*Banner/);
 });

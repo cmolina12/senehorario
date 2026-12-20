@@ -94,7 +94,7 @@ const refreshNotice = (changes: PlanChange[]): PlanNotice | null => {
 };
 
 /** Saves a plan under "Plan anterior (fecha)" so opening a shared link never loses it. */
-function backUpPlan(snapshot: PlanSnapshot): string {
+function backUpPlan(snapshot: PlanSnapshot): string | null {
   const plans = loadSavedPlans();
   const stamp = new Date().toLocaleString("es-CO", {
     day: "2-digit",
@@ -104,18 +104,17 @@ function backUpPlan(snapshot: PlanSnapshot): string {
   });
   let name = `Plan anterior (${stamp})`;
   for (let i = 2; plans[name]; i++) name = `Plan anterior (${stamp}) ${i}`;
-  persistSavedPlans({ ...plans, [name]: { ...snapshot, savedAt: new Date().toISOString() } });
-  return name;
+  return persistSavedPlans({ ...plans, [name]: { ...snapshot, savedAt: new Date().toISOString() } }) ? name : null;
 }
 
 const NO_SCHEDULES_ERROR =
   "Todas las combinaciones de las secciones seleccionadas tienen choques. Agrega más secciones o quita alguna que esté causando conflicto.";
 
 /** Title, credits and every section id of a course (narrowed to the plan's term). */
-const metaOf = (course: Course) => ({
+const metaOf = (course: Course, previous?: SelectedMeta[string]) => ({
   title: course.title,
   credits: course.credits,
-  sectionIds: course.sections.map((s) => s.sectionId),
+  sectionIds: course.sectionIds === null ? previous?.sectionIds : course.sectionIds ?? course.sections.map((s) => s.sectionId),
 });
 
 const joinOr = (items: string[]) =>
@@ -157,7 +156,10 @@ export function usePlanner() {
   const [notice, setNotice] = useState<PlanNotice | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   /** When the selection was last checked against the live catalog. */
-  const [verifiedAt, setVerifiedAt] = useState<Date | null>(null);
+  const [verification, setVerification] = useState<{ sections: SelectedSections; at: Date } | null>(null);
+  const verifiedAt = verification?.sections === selection.sections ? verification.at : null;
+  const refreshId = useRef(0);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [activePlan, setActivePlanState] = useState<string | null>(null);
 
   /** Remembers which saved plan is being edited (null: none). */
@@ -169,14 +171,14 @@ export function usePlanner() {
   // Bumped on every selection change so a slow catalog refresh never
   // overwrites edits made while it was running.
   const version = useRef(0);
-  const scheduleIndexRef = useRef(0);
+  const preferredRef = useRef<number | ScheduledSection[]>(0);
   const groupsRef = useRef<CourseGroups>([]);
   const pinsRef = useRef<Pins>({});
   const [preferences, setPreferencesState] = useState<Preferences>(DEFAULT_PREFERENCES);
   const preferencesRef = useRef<Preferences>(DEFAULT_PREFERENCES);
 
   const persist = useCallback((sel: Selection, index: number, option?: ScheduledSection[]) => {
-    savePlanningState({
+    const saved = savePlanningState({
       selectedSectionsByCourse: sel.sections,
       selectedCoursesMeta: sel.meta,
       selectedScheduleIndex: index,
@@ -184,6 +186,7 @@ export function usePlanner() {
       courseGroups: sel.groups ?? [],
       pinnedSections: sel.pins ?? {},
     });
+    setSaveFailed(!saved);
   }, []);
 
   /**
@@ -199,6 +202,7 @@ export function usePlanner() {
       prefs = preferencesRef.current,
     ) => {
       version.current++;
+      preferredRef.current = typeof preferred === "number" || Array.isArray(preferred) ? preferred : preferred.match;
       const codes = Object.keys(update.sections);
       const groups = normalizeGroups(update.groups ?? groupsRef.current, codes);
       const pins = normalizePins(update.pins ?? pinsRef.current, update.sections, groups);
@@ -235,13 +239,19 @@ export function usePlanner() {
           const signature = scheduleSignature(match);
           const found = options.findIndex((s) => scheduleSignature(s) === signature);
           index = found >= 0 ? found : validIndex(fallback);
+          if (found < 0 && options.length > 0 && !Array.isArray(preferred)) {
+            setNotice((notice) => ({
+              title: notice?.title ?? "Cambió la opción que estabas viendo",
+              lines: [...(notice?.lines ?? []), "No encontramos la misma combinación. Revisa los NRCs de la opción actual."],
+            }));
+          }
         }
         setSchedules(options);
         setTruncated(more);
         setApproximate(!complete);
         setSearching(false);
         setScheduleIndex(index);
-        scheduleIndexRef.current = index;
+        preferredRef.current = options[index] ?? index;
         setScheduleError(error);
         persist(sel, index, options[index]);
       };
@@ -251,7 +261,7 @@ export function usePlanner() {
         return;
       }
       if (blockedCodes.length > 0) {
-        const error = `Ninguna sección de ${blockedCodes.join(", ")} cumple tus preferencias. Ajusta los horarios, días libres o bloques en Preferencias.`;
+        const error = `Ninguna sección de ${blockedCodes.join(", ")} cumple tus preferencias. Revisa las secciones fijadas, los días libres y los bloques en Preferencias.`;
         show([], error, false, true);
         return;
       }
@@ -266,7 +276,9 @@ export function usePlanner() {
       void requestSchedules({ candidates, meta: sel.meta, mode: prefs.sort }).then((result) => {
         if (!result || version.current !== requested) return;
         let error = "";
-        if (result.reason) {
+        if (!result.complete && result.options.length === 0) {
+          error = "Se agotó el tiempo de búsqueda. Puede haber horarios compatibles. Prueba con menos secciones.";
+        } else if (result.reason) {
           const message = noSchedulesMessage(result.reason, slots.map((slot) => slot.join(" / ")));
           error = activeFilterCount(prefs) > 0 ? `${message} También puedes relajar tus preferencias.` : message;
         }
@@ -284,7 +296,7 @@ export function usePlanner() {
       const key = sectionKey(section);
       const isSelected = current.some((s) => sectionKey(s) === key);
       const sections = { ...selection.sections };
-      const meta = { ...selection.meta, [course.code]: metaOf(course) };
+      const meta = { ...selection.meta, [course.code]: metaOf(course, selection.meta[course.code]) };
 
       if (isSelected) {
         const remaining = current.filter((s) => sectionKey(s) !== key);
@@ -317,7 +329,7 @@ export function usePlanner() {
           ...selection.sections,
           [course.code]: [...current, ...toAdd.filter((s) => !currentKeys.has(sectionKey(s)))],
         },
-        meta: { ...selection.meta, [course.code]: metaOf(course) },
+        meta: { ...selection.meta, [course.code]: metaOf(course, selection.meta[course.code]) },
       });
     },
     [selection, applySelection],
@@ -365,11 +377,14 @@ export function usePlanner() {
       const codes = Object.keys(sel.sections);
       if (codes.length === 0) return;
       const startVersion = version.current;
+      const id = ++refreshId.current;
       setRefreshing(true);
       const fresh = await fetchFreshCourses(codes);
+      if (refreshId.current !== id) return;
       setRefreshing(false);
       if (version.current !== startVersion) return; // the user changed the plan meanwhile
 
+      setVerification(null);
       // If nothing at all came back, the catalog is probably down or between
       // terms: don't wipe the plan, just say it couldn't be checked.
       if (Object.values(fresh).every((v) => v === "missing" || v === "error")) {
@@ -378,10 +393,15 @@ export function usePlanner() {
       }
 
       const result = reconcileSelection(sel.sections, sel.meta, fresh);
-      const reshaped = result.changes.some((c) => c.kind !== "full" && c.kind !== "unverified" && c.kind !== "notFound");
-      applySelection({ sections: result.sections, meta: result.meta }, reshaped ? 0 : scheduleIndexRef.current);
+      const preferred = preferredRef.current;
+      applySelection(
+        { sections: result.sections, meta: result.meta },
+        typeof preferred === "number" ? preferred : { match: preferred, fallback: 0 },
+      );
       setNotice(refreshNotice(result.changes));
-      if (!result.changes.some((c) => c.kind === "unverified" || c.kind === "notFound")) setVerifiedAt(new Date());
+      if (!result.changes.some((c) => c.kind === "unverified" || c.kind === "notFound")) {
+        setVerification({ sections: result.sections, at: new Date() });
+      }
     },
     [applySelection],
   );
@@ -413,7 +433,7 @@ export function usePlanner() {
 
   /** Replaces the whole selection (restoring state or loading a saved plan), then refreshes it. */
   const loadSnapshot = useCallback(
-    (snapshot: PlanSnapshot) => {
+    (snapshot: PlanSnapshot, refresh = true) => {
       const { sections, meta } = keepNewestTerm(
         snapshot.selectedSectionsByCourse,
         snapshot.selectedCoursesMeta,
@@ -428,7 +448,7 @@ export function usePlanner() {
         { sections, meta, groups: snapshot.courseGroups ?? [], pins: snapshot.pinnedSections ?? {} },
         option.length > 0 ? { match: option, fallback: snapshot.selectedScheduleIndex } : snapshot.selectedScheduleIndex,
       );
-      void refreshFromCatalog({ sections, meta });
+      if (refresh) void refreshFromCatalog({ sections, meta });
     },
     [applySelection, refreshFromCatalog],
   );
@@ -441,8 +461,10 @@ export function usePlanner() {
     async (shared: SharedPlan, previous: PlanSnapshot | null) => {
       const codes = Object.keys(shared.courses);
       const startVersion = version.current;
+      const id = ++refreshId.current;
       setRefreshing(true);
       const fresh = await fetchFreshCourses(codes);
+      if (refreshId.current !== id) return;
       setRefreshing(false);
       if (version.current !== startVersion) return;
 
@@ -482,6 +504,14 @@ export function usePlanner() {
 
       const hasPrevious = !!previous && Object.keys(previous.selectedSectionsByCourse).length > 0;
       const savedAs = hasPrevious ? backUpPlan(previous) : null;
+      if (hasPrevious && !savedAs) {
+        loadSnapshot(previous, false);
+        setNotice({
+          title: "No abrimos el plan compartido",
+          lines: ["No pudimos guardar una copia de tu plan anterior. Libera espacio en el navegador y vuelve a abrir el enlace."],
+        });
+        return;
+      }
       // Find the shared option by its sections: the visitor's sort and
       // filters may order the options differently than the sender's.
       const option = Object.values(sections)
@@ -491,7 +521,7 @@ export function usePlanner() {
         { sections, meta, groups: shared.groups, pins: shared.pins },
         option.length > 0 ? { match: option, fallback: shared.optionIndex } : shared.optionIndex,
       );
-      if (!changes.some((c) => c.kind === "unverified")) setVerifiedAt(new Date());
+      if (changes.length === 0) setVerification({ sections, at: new Date() });
       // The shared selection isn't any of this browser's saved plans.
       setActivePlan(null);
       setNotice({
@@ -547,7 +577,7 @@ export function usePlanner() {
     (index: number) => {
       if (index < 0 || index >= schedules.length) return;
       setScheduleIndex(index);
-      scheduleIndexRef.current = index;
+      preferredRef.current = schedules[index];
       persist(selection, index, schedules[index]);
     },
     [schedules, selection, persist],
@@ -631,6 +661,7 @@ export function usePlanner() {
     loadSnapshot,
     goToSchedule,
     activePlan,
+    saveFailed,
     setActivePlan,
   };
 }

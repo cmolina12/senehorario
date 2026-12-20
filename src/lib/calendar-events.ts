@@ -4,7 +4,7 @@
 
 import type { EventInput } from "@fullcalendar/core";
 import { meetingDelivery, shortTime, titleCase, type Delivery } from "./format";
-import { meetingsOverlap, toMinutes } from "./scheduler";
+import { toMinutes } from "./scheduler";
 import { sectionKey, type DayOfWeek, type Meeting, type ScheduledSection, type Section } from "./types";
 
 // Color palette for courses (matches the university's official platform)
@@ -44,10 +44,6 @@ export interface EventProps {
   courseTitle?: string;
   courseCredits?: number;
   color: string;
-  /** Second course sharing a split 8A/8B event. */
-  splitColorB?: string;
-  splitSectionB?: ScheduledSection;
-  splitCourseCodeB?: string;
 }
 
 export function escapeHtml(text: string): string {
@@ -74,7 +70,6 @@ function makeEvent(
   color: string,
   html: string,
   classNames: string[],
-  extra: Partial<EventProps> = {},
 ): EventInput {
   const extendedProps: EventProps = {
     section,
@@ -82,7 +77,6 @@ function makeEvent(
     courseTitle: section.courseTitle,
     courseCredits: section.courseCredits,
     color,
-    ...extra,
   };
   // Under an hour there's no room for three lines (see .ev-short).
   const short = toMinutes(meeting.end) - toMinutes(meeting.start) < 60;
@@ -132,90 +126,14 @@ export function scheduleToEvents(
   const order = courseOrder ?? [...new Set(schedule.map((s) => s.courseCode))];
   const colorFor = (code: string) => courseColor(order, code);
 
-  const sectionsByCourse = new Map<string, ScheduledSection[]>();
-  for (const sec of schedule) {
-    const list = sectionsByCourse.get(sec.courseCode) ?? [];
-    list.push(sec);
-    sectionsByCourse.set(sec.courseCode, list);
-  }
-
-  const events: EventInput[] = [];
-  const handled = new Set<string>();
-
-  // Pass 1: same-course 8A+8B -> one combined event per meeting
-  for (const [courseCode, sections] of sectionsByCourse) {
-    const color = colorFor(courseCode);
-    const s8A = sections.find((s) => s.ptrm === "8A");
-    const s8B = sections.find((s) => s.ptrm === "8B");
-    if (!s8A || !s8B) continue;
-
-    handled.add(sectionKey(s8A));
-    handled.add(sectionKey(s8B));
-    for (const m of s8A.meetings) {
-      const html = eventHtml(`${escapeHtml(courseCode)}${badge("8A")}${badge("8B")}`, s8A, m);
-      events.push(makeEvent(s8A, m, color, html, ["ptrm-combined"]));
-    }
-    for (const sec of sections.filter((s) => s !== s8A && s !== s8B)) {
-      handled.add(sectionKey(sec));
-      for (const m of sec.meetings) events.push(makeEvent(sec, m, color, eventHtml(heading(sec), sec, m), []));
-    }
-  }
-
-  // Pass 2: flat meeting list for remaining sections
-  type Entry = { sec: ScheduledSection; meeting: Meeting; color: string };
-  const entries: Entry[] = [];
-  for (const [courseCode, sections] of sectionsByCourse) {
-    const color = colorFor(courseCode);
-    for (const sec of sections) {
-      if (handled.has(sectionKey(sec))) continue;
-      for (const meeting of sec.meetings) entries.push({ sec, meeting, color });
-    }
-  }
-
-  // Pass 3: cross-course 8A+8B overlapping meetings -> split event
-  const used = new Set<number>();
-  for (let i = 0; i < entries.length; i++) {
-    if (used.has(i)) continue;
-    const eA = entries[i];
-    if (eA.sec.ptrm !== "8A") continue;
-    for (let j = 0; j < entries.length; j++) {
-      if (i === j || used.has(j)) continue;
-      const eB = entries[j];
-      if (eB.sec.ptrm !== "8B" || eA.sec.courseCode === eB.sec.courseCode) continue;
-      if (!meetingsOverlap(eA.meeting, eB.meeting)) continue;
-      used.add(i);
-      used.add(j);
-      const html =
-        `<div class="ev-split">` +
-        eventHtml(heading(eA.sec, badge("8A")), eA.sec, eA.meeting) +
-        eventHtml(heading(eB.sec, badge("8B")), eB.sec, eB.meeting) +
-        `</div>`;
-      // Use the later of the two end times so neither section gets cut off
-      const longerEnd =
-        toMinutes(eA.meeting.end) >= toMinutes(eB.meeting.end)
-          ? eA.meeting
-          : { ...eA.meeting, end: eB.meeting.end };
-      events.push(
-        makeEvent(eA.sec, longerEnd, eA.color, html, ["ptrm-split"], {
-          splitColorB: eB.color,
-          splitSectionB: eB.sec,
-          splitCourseCodeB: eB.sec.courseCode,
-        }),
-      );
-      break;
-    }
-  }
-
-  // Pass 4: remaining meetings rendered normally
-  for (let i = 0; i < entries.length; i++) {
-    if (used.has(i)) continue;
-    const { sec, meeting, color } = entries[i];
+  // FullCalendar lays simultaneous halves side by side, with independent
+  // start/end times and a keyboard target for each section.
+  return schedule.flatMap((sec) => {
     const isHalf = sec.ptrm === "8A" || sec.ptrm === "8B";
     const cls = isHalf ? [`ptrm-${sec.ptrm.toLowerCase()}`] : [];
-    events.push(makeEvent(sec, meeting, color, eventHtml(heading(sec, isHalf ? badge(sec.ptrm) : ""), sec, meeting), cls));
-  }
-
-  return events;
+    const label = heading(sec, isHalf ? badge(sec.ptrm) : "");
+    return sec.meetings.map((m) => makeEvent(sec, m, colorFor(sec.courseCode), eventHtml(label, sec, m), cls));
+  });
 }
 
 export interface VisibleRange {

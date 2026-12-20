@@ -14,8 +14,8 @@ const listJoin = (items: string[]) =>
 function Column({ value, label, wrap = false }: { value: React.ReactNode; label: string; wrap?: boolean }) {
   return (
     <p className="flex flex-col leading-tight">
-      <span className="text-sm font-semibold whitespace-nowrap text-fg">{value}</span>
-      <span className={cn("mt-0.5 text-xs text-fg-muted", !wrap && "whitespace-nowrap")}>{label}</span>
+      <span className="text-sm font-semibold text-fg @min-[21rem]:whitespace-nowrap">{value}</span>
+      <span className={cn("mt-0.5 text-xs text-fg-muted", !wrap && "@min-[21rem]:whitespace-nowrap")}>{label}</span>
     </p>
   );
 }
@@ -38,9 +38,9 @@ export function OptionInsights({ highlights, optionIndex, summary }: Props) {
     >
       <div className="flex flex-wrap gap-y-3">
         {summary.stats.length > 0 && (
-          <div className="flex divide-x divide-border">
+          <div className="flex max-w-full divide-x divide-border">
             {summary.stats.map((stat) => (
-              <div key={stat.label} className="px-4 first:pl-0 last:pr-0 sm:px-5">
+              <div key={stat.label} className="min-w-0 px-2 wrap-anywhere first:pl-0 last:pr-0 @min-[21rem]:px-4 @min-[32rem]:px-5">
                 <Column value={stat.value} label={stat.label} />
               </div>
             ))}

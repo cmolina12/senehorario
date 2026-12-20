@@ -11,20 +11,6 @@ import type { SelectedEventInfo } from "./usePlanner";
 
 function eventInfoFromClick(arg: EventClickArg): SelectedEventInfo {
   const ext = arg.event.extendedProps as EventProps;
-  // Split events show two courses; pick the half that was clicked.
-  if (ext.splitSectionB) {
-    const rect = arg.el.getBoundingClientRect();
-    if (arg.jsEvent.clientX > rect.left + rect.width / 2) {
-      const b = ext.splitSectionB;
-      return {
-        section: b,
-        courseCode: ext.splitCourseCodeB ?? b.courseCode,
-        courseTitle: b.courseTitle,
-        courseCredits: b.courseCredits,
-        color: ext.splitColorB,
-      };
-    }
-  }
   return {
     section: ext.section,
     courseCode: ext.courseCode || ext.section.courseCode,
@@ -83,6 +69,7 @@ export default function ScheduleCalendar({ events, range, onEventClick }: Props)
       height: "auto",
       allDaySlot: false,
       expandRows: true,
+      slotEventOverlap: false,
       slotMinTime: range.slotMinTime,
       slotMaxTime: range.slotMaxTime,
       hiddenDays: range.hiddenDays,
@@ -102,9 +89,8 @@ export default function ScheduleCalendar({ events, range, onEventClick }: Props)
       // Titles are pre-escaped HTML built in lib/calendar-events.ts
       eventContent: (arg) => ({ html: arg.event.title }),
       eventDidMount: (info) => {
-        const { color, splitColorB } = info.event.extendedProps as Partial<EventProps>;
+        const { color } = info.event.extendedProps as Partial<EventProps>;
         if (color) info.el.style.setProperty("--ev", color);
-        if (splitColorB) info.el.style.setProperty("--ev-b", splitColorB);
       },
       eventClick: (arg) => {
         if (arg.event.display === "background") return;

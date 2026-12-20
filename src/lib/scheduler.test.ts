@@ -259,3 +259,8 @@ describe("fitsInSchedule", () => {
     expect(fitsInSchedule(section("3", [meeting("FRIDAY", "09:30", "10:30")]), sched)).toBe(true);
   });
 });
+
+it("stops explaining conflicts at the deadline", () => {
+  const a = section("1", [meeting("MONDAY", "08:00", "09:00")]);
+  expect(explainNoSchedules([[a], [a]], undefined, () => true)).toEqual({ kind: "unknown" });
+});

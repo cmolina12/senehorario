@@ -30,6 +30,7 @@ export interface ScheduleJobResult {
 export function runScheduleJob({ candidates, meta, mode, budgetMs }: ScheduleJob): ScheduleJobResult {
   // A companion section only goes with its own main section (ECON2107 A with ECON2107C A1–A3).
   const incompatible = (a: ScheduledSection, b: ScheduledSection) => sectionsMismatch(a, b, meta);
+  const deadline = performance.now() + budgetMs;
   const { schedules, complete, more } = findBestSchedules(candidates, { mode, incompatible, budgetMs });
   // Merging 8A/8B pairs changes an option's stats, so sort again after it.
   const sorted = sortSchedules(mergeHalfSemesterPairs(schedules), mode);
@@ -40,7 +41,9 @@ export function runScheduleJob({ candidates, meta, mode, budgetMs }: ScheduleJob
     options: sorted.map((option) => option.map((section) => position.get(section)!)),
     complete,
     more,
-    reason: sorted.length === 0 && candidates.length > 0 ? explainNoSchedules(candidates, incompatible) : null,
+    reason: complete && sorted.length === 0 && candidates.length > 0
+      ? explainNoSchedules(candidates, incompatible, () => performance.now() >= deadline)
+      : null,
   };
 }
 

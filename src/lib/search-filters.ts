@@ -1,6 +1,9 @@
 // Filters for course search results. They narrow each course's sections; a
 // course whose sections are all filtered out is dropped.
 
+import { sectionsMismatch } from "./companions";
+import { sectionConflict, type Preferences } from "./preferences";
+import type { SelectedMeta } from "./types";
 import { deliveryLabel } from "./format";
 import { fitsInSchedule } from "./scheduler";
 import type { Course, DayOfWeek, ScheduledSection, Section } from "./types";
@@ -85,11 +88,20 @@ function matches(section: Section, f: SearchFilters, others: ScheduledSection[] 
     const half = section.ptrm === "8A" || section.ptrm === "8B";
     if (f.cycle === "16" ? half : section.ptrm !== f.cycle) return false;
   }
-  if (f.freeDay && section.meetings.some((m) => m.day === f.freeDay)) return false;
-  if (f.timeOfDay && !section.meetings.every((m) => TIME_OF_DAY[f.timeOfDay as Exclude<TimeOfDayFilter, "">](m.start))) return false;
+  const times = section.sessions?.length ? [...section.meetings, ...section.sessions] : section.meetings;
+  if (f.freeDay && times.some((m) => m.day === f.freeDay)) return false;
+  const matchesTime = f.timeOfDay && TIME_OF_DAY[f.timeOfDay];
+  if (matchesTime && (!times.length || !times.every((m) => matchesTime(m.start)))) return false;
   if (f.campus && campusGroup(section.campus) !== f.campus) return false;
   if (others && !fitsInSchedule(section, others)) return false;
   return true;
+}
+
+export interface FitContext {
+  preferences: Preferences;
+  meta: SelectedMeta;
+  groups: string[][];
+  pins: Record<string, string>;
 }
 
 export interface FilteredCourse extends Course {
@@ -106,15 +118,32 @@ export function filterCourses(
   courses: Course[],
   filters: SearchFilters,
   schedule: ScheduledSection[] | null,
+  context?: FitContext,
 ): FilteredCourse[] {
   return courses
     .filter((course) => creditsMatch(course.credits, filters.credits))
     .map((course) => {
-      const others =
-        filters.fitsSchedule && schedule ? schedule.filter((s) => s.courseCode !== course.code) : null;
+      const slot = context?.groups.find((g) => g.includes(course.code)) ?? [course.code];
+      const others = filters.fitsSchedule && schedule ? schedule.filter((s) => !slot.includes(s.courseCode)) : null;
+      const pinned = slot.find((code) => context?.pins[code]);
+      const meta = { ...context?.meta };
+      if (course.sectionIds !== null) {
+        meta[course.code] = {
+          title: course.title, credits: course.credits,
+          sectionIds: course.sectionIds ?? course.sections.map((s) => s.sectionId),
+        };
+      }
       return {
         ...course,
-        sections: course.sections.filter((s) => matches(s, filters, others)),
+        sectionIds: course.sectionIds === undefined ? course.sections.map((s) => s.sectionId) : course.sectionIds,
+        sections: course.sections.filter((s) => {
+          if (!matches(s, filters, others)) return false;
+          if (!others) return true;
+          if (pinned && (pinned !== course.code || context?.pins[pinned] !== s.nrc)) return false;
+          if (context && sectionConflict(s, context.preferences)) return false;
+          const candidate = { courseCode: course.code, sectionId: s.sectionId };
+          return !others.some((other) => sectionsMismatch(candidate, other, meta));
+        }),
         totalSections: course.sections.length,
       };
     })

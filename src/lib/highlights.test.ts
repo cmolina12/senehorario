@@ -75,6 +75,21 @@ describe("programSeatNote", () => {
     expect(programSeatNote([a], { "202710-1": [quota("OTRO", 1)] }, { level: "", faculty: "", programs: [] })).toBeNull();
   });
 
+  it("does not guess exclusions or fallback groups from a level alone", () => {
+    const profile = { ...ECON, programs: [], level: "pregrado" as const };
+    for (const groups of [[quota("MEDI", 5)], [quota("MEDI", 5), quota("OTRO", 1)]]) {
+      expect(programSeatNote([a], { "202710-1": groups }, profile)).toBeNull();
+    }
+  });
+
+  it("keeps the full section visible alongside a different program warning", () => {
+    const week = [{ ...a, availableSeats: 0 }, b];
+    const note = programSeatNote(week, { "202710-2": [quota("ECON", 1)] }, ECON);
+    expect(optionSummary(week, scheduleStats(week), note).notes.map((n) => n.text)).toEqual(expect.arrayContaining([
+      "C1 sección 1 no tiene cupos", "C2 sección 2 solo tiene 1 cupo para tu programa",
+    ]));
+  });
+
   it("counts only the seats the student can use", () => {
     const quotas = { "202710-1": [quota("ECON", 8), quota("OTRO", 1)], "202710-2": [quota("MEDI", 5), quota("OTRO", 2)] };
     // Their own group in C1 has 8, but C2 only leaves 2 for everyone outside Medicina.
@@ -88,4 +103,17 @@ describe("programSeatNote", () => {
   it("stays quiet when seats are fine or the section reserves nothing", () => {
     expect(programSeatNote([a, b], { "202710-1": [quota("ECON", 8)], "202710-2": [] }, ECON)).toBeNull();
   });
+});
+
+it("keeps untimed options without awarding them a time advantage", async () => {
+  const { findBestSchedules } = await import("./schedule-search");
+  const untimed = section("4", []);
+  const known = compact[0];
+  const stats = [scheduleStats([untimed]), scheduleStats([known])];
+  expect(optionHighlights(stats).some((h) => h.index === 0)).toBe(false);
+  expect(optionSummary([untimed], stats[0]).notes[0].text).toMatch(/sin horario/);
+  for (const mode of ["default", "earlyEnd", "fewestDays", "fewestGaps", "lateStart"] as const) {
+    expect(findBestSchedules([[untimed, known]], { mode, limit: 1 }).schedules).toEqual([[known]]);
+  }
+  expect(findBestSchedules([[untimed]], { mode: "default" }).schedules).toEqual([[untimed]]);
 });

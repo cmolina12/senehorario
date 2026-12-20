@@ -280,3 +280,39 @@ describe("helpers", () => {
     expect(toNameInput("isis1221")).toBe("ISIS1221");
   });
 });
+
+it("keeps skipped weeks free in both generation and calendar export", async () => {
+  const { buildIcs } = await import("./ics");
+  const { sectionsConflict } = await import("./scheduler");
+  const monday = (date: string) => ({ ...raw().schedules![0], i: null, date_ini: date, date_fin: date });
+  const [weekly, skipped, actual] = mapToDomain([
+    raw({ schedules: ["2027-02-01", "2027-02-15", "2027-02-22"].map(monday) }),
+    raw({ nrc: "2", schedules: [monday("2027-02-08")] }),
+    raw({ nrc: "3", schedules: [monday("2027-02-15")] }),
+  ])[0].sections;
+  expect(sectionsConflict(weekly, skipped)).toBe(false);
+  expect(sectionsConflict(weekly, actual)).toBe(true);
+  expect(buildIcs([{ ...weekly, courseCode: "ADMI1403" }], "x").content)
+    .toContain("EXDATE;TZID=America/Bogota:20270208T063000");
+});
+
+it("does not extend one date range with another range's hours", () => {
+  const base = { ...raw().schedules![0], i: null };
+  const [s] = mapToDomain([raw({ schedules: [
+    { ...base, date_ini: "2027-02-01", date_fin: "2027-02-15" },
+    { ...base, time_ini: "0700", time_fin: "0850", date_ini: "2027-03-01", date_fin: "2027-03-15" },
+  ] })])[0].sections;
+  expect(s.meetings.map((m) => m.end)).toEqual(["07:50:00", "08:50:00"]);
+});
+
+it("skips invalid calendar rows while keeping valid meetings of the same section", () => {
+  const base = { ...raw().schedules![0], i: null, classroom: null, building: null };
+  const [s] = mapToDomain([raw({ schedules: [
+    { ...base, time_ini: "0000x" }, { ...base, time_fin: "2961" },
+    { ...base, time_fin: "0600" }, { ...base, time_fin: "0630" },
+    { ...base, date_ini: "2027-02-29", date_fin: "2027-03-01" },
+    { ...base, date_ini: "2027-13-01", date_fin: "2027-12-01" }, base,
+  ] })])[0].sections;
+  expect(s.meetings).toEqual([{ day: "MONDAY", start: "06:30:00", end: "07:50:00", location: "" }]);
+  expect(s.sessions).toBeUndefined();
+});

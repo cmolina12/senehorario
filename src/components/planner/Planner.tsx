@@ -53,9 +53,10 @@ export function Planner() {
   const companions = useCompanions(planner.selectedCodes, planner.selectionTerm);
   const search = useCourseSearch();
   const [fitSource, setFitSource] = useState<FitSource>(CBU_SOURCE);
-  const fit = useFitCourses(fitSource, planner.schedules.length > 0);
+  const fit = useFitCourses(fitSource, planner.schedules.length > 0, planner.verifiedAt);
   const [tab, setTab] = useState<SidebarTab>("search");
   const [mobileCalendar, setMobileCalendar] = useState(false);
+  const [planSaveFailed, setPlanSaveFailed] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
   const [savedPlans, setSavedPlans] = useState<SavedPlans>({});
   const [chosenTerm, setChosenTerm] = useState<string | null>(null);
@@ -69,15 +70,12 @@ export function Planner() {
   const highlights = useMemo(() => optionHighlights(optionStats), [optionStats]);
   const profile = useProfile();
   // Seats per program only matter once the student says who they are.
-  const optionQuotas = useReservations(isProfileEmpty(profile.profile) ? [] : (schedules[scheduleIndex] ?? []));
+  const optionQuotas = useReservations(isProfileEmpty(profile.profile) ? [] : (schedules[scheduleIndex] ?? []), planner.verifiedAt);
   const summary = useMemo(() => {
     const schedule = schedules[scheduleIndex];
     if (!schedule || !optionStats[scheduleIndex]) return null;
-    const base = optionSummary(schedule, optionStats[scheduleIndex]);
     const programNote = programSeatNote(schedule, optionQuotas, profile.profile);
-    if (!programNote) return base;
-    // It's the precise version of the plain seat warning, so it replaces it.
-    return { ...base, notes: [programNote, ...base.notes.filter((n) => n.icon !== "bi-people")] };
+    return optionSummary(schedule, optionStats[scheduleIndex], programNote);
   }, [schedules, scheduleIndex, optionStats, optionQuotas, profile.profile]);
   const knownTerms = useMemo(
     () =>
@@ -170,18 +168,23 @@ export function Planner() {
       return;
     }
     const next = { ...savedPlans, [activePlan]: { ...currentSnapshot(), savedAt: new Date().toISOString() } };
-    setSavedPlans(next);
-    persistSavedPlans(next);
+    const saved = persistSavedPlans(next);
+    setPlanSaveFailed(!saved);
+    if (saved) setSavedPlans(next);
   };
 
   const closeDetails = useCallback(() => setSelectedEvent(null), [setSelectedEvent]);
 
+  const fitContext = useMemo(() => ({
+    preferences, meta: selection.meta, groups: selection.groups ?? [], pins: selection.pins ?? {},
+  }), [preferences, selection]);
   const sidebarContent = {
     search: (
       <SearchTab
+        fitContext={fitContext}
         search={search}
         courses={visibleCourses}
-        schedule={planner.currentSchedule}
+        schedule={planner.searching ? null : planner.currentSchedule}
         term={activeTerm}
         selectedCount={selectedCount}
         colorFor={colorFor}
@@ -213,12 +216,13 @@ export function Planner() {
     ),
     fit: (
       <FitTab
+        fitContext={fitContext}
         source={fitSource}
         onSourceChange={setFitSource}
         fit={fit}
         term={activeTerm}
         optionNumber={scheduleIndex + 1}
-        schedule={planner.currentSchedule}
+        schedule={planner.searching ? null : planner.currentSchedule}
         selectedCount={selectedCount}
         colorFor={colorFor}
         isSectionSelected={planner.isSectionSelected}
@@ -256,6 +260,7 @@ export function Planner() {
               dirty={dirty}
               hasCourses={courseCount > 0}
               onOpen={openPlans}
+              savingDisabled={planner.searching}
               onSave={savePlan}
             />
           </div>
@@ -265,6 +270,12 @@ export function Planner() {
           <ThemeToggle />
         </div>
       </header>
+
+      {(planner.saveFailed || planSaveFailed) && (
+        <p role="alert" className="bg-surface px-4 py-2 text-sm text-danger">
+          No pudimos guardar tus cambios. Revisa el espacio y los permisos del navegador antes de cerrar la pestaña.
+        </p>
+      )}
 
       <div className="flex min-h-0 flex-1">
         {/* Sidebar */}
@@ -385,9 +396,12 @@ export function Planner() {
       <PlansModal
         open={plansOpen}
         plans={savedPlans}
-        onPlansChange={setSavedPlans}
+        onPlansChange={(plans) => {
+          setPlanSaveFailed(false);
+          setSavedPlans(plans);
+        }}
         currentSnapshot={currentSnapshot}
-        canSave={courseCount > 0}
+        canSave={!planner.searching && courseCount > 0}
         onLoad={loadPlan}
         activePlan={activePlan}
         onSaved={planner.setActivePlan}
