@@ -17,6 +17,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   // ---- diciembre 2026 ----
   {
     date: "2026-12",
+    tag: "Nuevo",
+    text: "Encuentra tu horario más rápido: arriba del calendario ves en miniatura la semana recomendada, la de menos días, la de menos huecos, la que termina más temprano y la que empieza más tarde. Toca una para verla.",
+  },
+  {
+    date: "2026-12",
     tag: "Corrección",
     text: "Cuando una opción combina dos secciones de un curso en los ciclos 8A y 8B, ves ambos horarios y un aviso para verificar la inscripción en Banner.",
   },

@@ -28,7 +28,7 @@ import {
   type SortMode,
 } from "./preferences";
 import { MAX_SCHEDULES, sectionsConflict } from "./scheduler";
-import type { Section } from "./types";
+import { hasNoTime, type Section } from "./types";
 
 export interface SearchOptions<T extends Section> {
   mode: SortMode;
@@ -69,6 +69,9 @@ export function findBestSchedules<T extends Section>(candidates: T[][], options:
   const deadline = now() + budgetMs;
   const n = candidates.length;
   if (n === 0 || candidates.some((c) => c.length === 0)) return { schedules: [], complete: true, more: false, steps: 0 };
+
+  // Courses where no section has a known time can't make one option worse than another.
+  const alwaysUnknown = candidates.filter((list) => list.every(hasNoTime)).length;
 
   // Search order: fewest candidates first; within a course, cheapest section first.
   const order = candidates.map((_, i) => i).sort((a, b) => candidates[a].length - candidates[b].length || a - b);
@@ -130,7 +133,7 @@ export function findBestSchedules<T extends Section>(candidates: T[][], options:
     const schedule = new Array<T>(n);
     chosen.forEach((x, d) => (schedule[order[d]] = x.section));
     const stats = scheduleStats(schedule);
-    const item = { schedule, stats, key: primaryKey(mode, stats), seq: seq++ };
+    const item = { schedule, stats, key: primaryKey(mode, { ...stats, unknownTimes: stats.unknownTimes - alwaysUnknown }), seq: seq++ };
     if (kept.length < limit) {
       heapPush(kept, item, worse);
     } else {

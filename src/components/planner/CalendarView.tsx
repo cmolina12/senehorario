@@ -6,7 +6,7 @@ import { EmptyState, IconButton, Spinner } from "@/components/ui";
 import { courseColor, type VisibleRange } from "@/lib/calendar-events";
 import { clockTime, cn, plural, sessionLabel, sessionsSummary, titleCase } from "@/lib/format";
 import { usePresence } from "@/lib/use-presence";
-import type { Highlight, OptionSummary } from "@/lib/highlights";
+import type { OptionSummary, WeekPick } from "@/lib/highlights";
 import type { Preferences } from "@/lib/preferences";
 
 import { formatTerm } from "@/lib/terms";
@@ -16,6 +16,7 @@ import { NrcList } from "./NrcList";
 import { OptionInsights } from "./OptionInsights";
 import { PreferencesPanel } from "./PreferencesPanel";
 import { SharePanel } from "./SharePanel";
+import { WeekPicks } from "./WeekPicks";
 import type { PlanNotice, SelectedEventInfo } from "./usePlanner";
 import type { ProfileState } from "./useProfile";
 
@@ -51,7 +52,9 @@ interface Props {
   shareQuery: string | null;
   preferences: Preferences;
   onPreferencesChange: (next: Preferences) => void;
-  highlights: Highlight[];
+  schedules: ScheduledSection[][];
+  /** The best options, shown as pictures. */
+  picks: WeekPick[];
   /** What the option on screen is like. */
   summary: OptionSummary | null;
   profile: ProfileState;
@@ -81,7 +84,8 @@ export function CalendarView({
   shareQuery,
   preferences,
   onPreferencesChange,
-  highlights,
+  schedules,
+  picks,
   summary,
   profile,
 }: Props) {
@@ -205,10 +209,22 @@ export function CalendarView({
         </div>
       )}
 
+      {schedule && !error && picks.length > 0 && (
+        <div inert={searching} className={cn(searching && "opacity-60 transition-opacity delay-300")}>
+          <WeekPicks
+            picks={picks}
+            schedules={schedules}
+            optionIndex={optionIndex}
+            onOptionChange={onOptionChange}
+            courseOrder={courseOrder}
+            range={range}
+          />
+        </div>
+      )}
+
       {schedule && !error && (
         <div className={cn(searching && "opacity-60 transition-opacity delay-300")}>
           <OptionInsights
-            highlights={highlights}
             optionIndex={optionIndex}
             summary={summary}
           />

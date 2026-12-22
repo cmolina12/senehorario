@@ -61,3 +61,32 @@ it("does not diagnose a clash when the budget expires before the first valid opt
   expect(runScheduleJob({ ...input, budgetMs: 0 })).toMatchObject({ complete: false, options: [], reason: null });
   expect(runScheduleJob(input).options).toHaveLength(1);
 });
+
+describe("each criterion's best option", () => {
+  const days: DayOfWeek[] = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY"];
+  const at = (code: string, nrc: string, day: DayOfWeek, hour: number, availableSeats = 10): ScheduledSection => {
+    const s = section(code, nrc, day, "09:30");
+    const h = String(hour).padStart(2, "0");
+    return { ...s, availableSeats, meetings: [{ day, start: `${h}:00:00`, end: `${h}:50:00`, location: "" }] };
+  };
+  // 7^4 = 2,401 combinations, more than the 2,000 kept. Starting at 14:00 every day is the last one by earlyEnd.
+  const candidates = days.map((day, d) => [8, 9, 10, 11, 12, 13, 14].map((h) => at(`C${d}`, `${d}${h}`, day, h)));
+  const startsAt = (option: ScheduledSection[]) => Math.min(...option.map((s) => parseInt(s.meetings[0].start)));
+  const run = (slots: ScheduledSection[][]) => {
+    const result = runScheduleJob({ candidates: slots, meta: {}, mode: "earlyEnd", budgetMs: 20_000 });
+    return { result, options: optionsOf(result, slots) };
+  };
+
+  it("is among the options even when the chosen order would drop it", () => {
+    const { result, options } = run(candidates);
+    expect(result).toMatchObject({ more: true, complete: true });
+    expect(options.some((o) => startsAt(o) === 14)).toBe(true);
+    expect(new Set(options.map((o) => o.map((s) => s.nrc).join())).size).toBe(options.length);
+  });
+
+  it("is looked for among sections with seats", () => {
+    const full = candidates.map((list) => list.map((s) => (s.meetings[0].start.startsWith("14") ? { ...s, availableSeats: 0 } : s)));
+    const open = run(full).options.filter((o) => o.every((s) => s.availableSeats > 0));
+    expect(Math.max(...open.map(startsAt))).toBe(13);
+  });
+});

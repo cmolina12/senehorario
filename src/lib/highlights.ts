@@ -1,42 +1,91 @@
-// The summary of the option on screen: what its week is like and what it
-// wins among all the options (fewest days, fewest gaps…), written from the
-// same numbers the sort orders use.
+// The best weeks among all the options (fewest days, fewest gaps…) and the
+// summary of the one on screen, written from the same numbers the sort orders use.
 
 import { dayName, plural, WEEK_DAYS } from "./format";
 import { compareStats, type ScheduleStats, type SortMode } from "./preferences";
 import { isProfileEmpty, quotaUncertain, quotaForMe, type Profile, type ProgramQuota } from "./reservations";
-import { sectionKey, type DayOfWeek, type ScheduledSection } from "./types";
+import { hasNoTime, sectionKey, type DayOfWeek, type ScheduledSection } from "./types";
 
-const CRITERIA: { label: string; mode: SortMode }[] = [
-  { label: "Recomendada", mode: "default" },
-  { label: "Menos días", mode: "fewestDays" },
-  { label: "Menos huecos", mode: "fewestGaps" },
-  { label: "Sales más temprano", mode: "earlyEnd" },
-  { label: "Empiezas más tarde", mode: "lateStart" },
-  { label: "Cupos más holgados", mode: "mostSeats" },
+const dayCount = (s: ScheduleStats) => `${s.days} ${plural(s.days, "día", "días")}`;
+
+const CRITERIA: {
+  label: string;
+  mode: SortMode;
+  /** How much better `s` is than `base` in the number the label is about. */
+  gain: (s: ScheduleStats, base: ScheduleStats) => number;
+  fact: (s: ScheduleStats) => string;
+}[] = [
+  { label: "Menos días", mode: "fewestDays", gain: (s, base) => base.days - s.days, fact: dayCount },
+  {
+    label: "Menos huecos",
+    mode: "fewestGaps",
+    gain: (s, base) => base.gapMinutes - s.gapMinutes,
+    fact: (s) => (s.gapMinutes > 0 ? `${duration(s.gapMinutes)} de huecos` : "sin huecos"),
+  },
+  {
+    label: "Sales más temprano",
+    mode: "earlyEnd",
+    gain: (s, base) => base.latestEnd - s.latestEnd,
+    fact: (s) => `hasta las ${clock(s.latestEnd)}`,
+  },
+  {
+    label: "Empiezas más tarde",
+    mode: "lateStart",
+    gain: (s, base) => s.earliestStart - base.earliestStart,
+    fact: (s) => `desde las ${clock(s.earliestStart)}`,
+  },
 ];
 
-export interface Highlight {
+/** The orders whose best option gets a picture. */
+export const PICK_MODES: SortMode[] = ["default", ...CRITERIA.map((c) => c.mode)];
+
+export interface WeekPick {
   index: number;
-  labels: string[];
+  title: string;
+  /** The number behind the title: "4 días", "desde las 11:00". */
+  detail: string;
 }
 
 /**
- * The option that wins each criterion (the first one on ties, so the current
- * order breaks them), grouped by option. Criteria where every option is the
- * same are left out, and there's nothing to compare with fewer than two.
+ * The best option of each criterion (the first one on ties), one entry per
+ * option. Options with a full section only count when every option has one.
+ * A criterion where the recommended option is just as good is left out, so
+ * every title says something its picture shows.
  */
-export function optionHighlights(stats: ScheduleStats[]): Highlight[] {
+export function weekPicks(stats: ScheduleStats[]): WeekPick[] {
   if (stats.length < 2) return [];
-  const byIndex = new Map<number, string[]>();
-  for (const { label, mode } of CRITERIA) {
+  const open = stats.some((s) => s.minSeats > 0);
+  const pool = stats.flatMap((s, i) => (open && s.minSeats <= 0 ? [] : [i]));
+  // Every order puts options with fewer unknown times first, so all the winners
+  // have the same number of them and comparing their known classes is fair.
+  const best = (mode: SortMode) => {
     const compare = compareStats(mode);
-    const index = stats.reduce((best, s, i) => compare(s, stats[best]) < 0 ? i : best, 0);
-    if (mode !== "mostSeats" && stats[index].unknownTimes) continue;
-    if (stats.every((s) => compare(s, stats[index]) === 0)) continue;
-    byIndex.set(index, [...(byIndex.get(index) ?? []), label]);
+    return pool.reduce((b, i) => (compare(stats[i], stats[b]) < 0 ? i : b));
+  };
+  const recommended = best("default");
+  const base = stats[recommended];
+  if (base.days === 0) return [];
+
+  const byIndex = new Map<number, { label: string; fact: string }[]>();
+  for (const { label, mode, gain, fact } of CRITERIA) {
+    const index = best(mode);
+    if (gain(stats[index], base) <= 0) continue;
+    byIndex.set(index, [...(byIndex.get(index) ?? []), { label, fact: fact(stats[index]) }]);
   }
-  return [...byIndex].map(([index, labels]) => ({ index, labels }));
+  if (byIndex.size === 0) {
+    // Nothing beats the recommended week. Say so instead of hiding the row,
+    // unless every option is the same week with other sections.
+    const varies = stats.some((s) => CRITERIA.some(({ gain }) => gain(s, base) !== 0));
+    return varies ? [{ index: recommended, title: "Recomendada", detail: "La mejor en días, huecos y horas" }] : [];
+  }
+  return [
+    { index: recommended, title: "Recomendada", detail: dayCount(base) },
+    ...[...byIndex].map(([index, wins]) => ({
+      index,
+      title: listJoin(wins.map(({ label }, i) => (i === 0 ? label : label.toLowerCase()))),
+      detail: wins.map(({ fact }) => fact).join(" · "),
+    })),
+  ];
 }
 
 const clock = (minutes: number) =>
@@ -79,7 +128,7 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats, pr
   const stats: SummaryStat[] = [];
   const notes: SummaryNote[] = [];
   if (s.unknownTimes) {
-    notes.push({ icon: "bi-clock-history", warn: true, text: "Hay secciones sin horario. No se pueden descartar todos los choques." });
+    notes.push({ icon: "bi-clock-history", warn: true, text: untimedNote(schedule) });
   }
   for (const code of combinedCourses(schedule)) {
     notes.push({ icon: "bi-exclamation-triangle", warn: true, text: cycleWarning(code) });
@@ -126,6 +175,12 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats, pr
   }
   if (s.singleClassDays > 0) notes.push({ icon: "bi-1-circle", text: `${days(s.singleClassDays)} con una sola clase` });
   return { stats, notes };
+}
+
+function untimedNote(schedule: ScheduledSection[]): string {
+  const codes = [...new Set(schedule.filter(hasNoTime).map((s) => s.courseCode))];
+  const one = codes.length === 1;
+  return `${listJoin(codes)} ${one ? "aparece" : "aparecen"} sin horario en la oferta: no ${one ? "cuenta" : "cuentan"} en estas cifras y ${one ? "podría" : "podrían"} chocar.`;
 }
 
 type ProgramNote = SummaryNote & { key: string };

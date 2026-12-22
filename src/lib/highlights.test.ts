@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { optionHighlights, optionSummary, programSeatNote } from "./highlights";
+import { optionSummary, programSeatNote, weekPicks } from "./highlights";
 import { scheduleStats } from "./preferences";
 import type { DayOfWeek, ScheduledSection } from "./types";
 
@@ -22,18 +22,52 @@ const compact = [section("1", [["MONDAY", "07:00", "09:00"]]), section("2", [["T
 // One day with a gap, late.
 const oneDay = [section("3", [["MONDAY", "10:00", "11:00"], ["MONDAY", "16:00", "18:00"]])];
 
-describe("optionHighlights", () => {
-  it("names the option that wins each criterion", () => {
-    const hl = optionHighlights([compact, oneDay].map(scheduleStats));
-    const labels = (i: number) => hl.find((h) => h.index === i)?.labels ?? [];
-    expect(labels(0)).toEqual(expect.arrayContaining(["Menos huecos", "Sales más temprano"]));
-    expect(labels(1)).toEqual(expect.arrayContaining(["Menos días", "Empiezas más tarde"]));
+describe("weekPicks", () => {
+  const pick = (options: ScheduledSection[][]) => weekPicks(options.map(scheduleStats));
+
+  it("starts with the recommended week and names what each other one wins", () => {
+    // Fewer days wins overall; `compact` has no gaps and ends earlier.
+    expect(pick([compact, oneDay])).toEqual([
+      { index: 1, title: "Recomendada", detail: "1 día" },
+      { index: 0, title: "Menos huecos y sales más temprano", detail: "sin huecos · hasta las 9:00" },
+    ]);
   });
 
-  it("skips criteria where every option is the same, and single options", () => {
-    const hl = optionHighlights([compact, compact].map(scheduleStats));
-    expect(hl).toEqual([]);
-    expect(optionHighlights([scheduleStats(compact)])).toEqual([]);
+  it("shows nothing when there is nothing to choose between", () => {
+    expect(pick([compact, compact])).toEqual([]);
+    expect(pick([compact])).toEqual([]);
+    expect(pick([])).toEqual([]);
+  });
+
+  it("does not say you start later when the earliest class is at the same time", () => {
+    // The second week starts later on average, but both have a 6:30 class.
+    const week = (tuesday: [string, string]) => [section("1", [["MONDAY", "06:30", "07:50"], ["TUESDAY", ...tuesday]])];
+    const picks = pick([week(["08:00", "09:20"]), week(["14:00", "15:20"])]);
+    expect(picks.some((p) => p.title.includes("Empiezas"))).toBe(false);
+  });
+
+  it("says so when the recommended week is the best at everything", () => {
+    const worse = [section("5", [["MONDAY", "06:30", "07:50"], ["TUESDAY", "10:00", "11:20"], ["TUESDAY", "17:00", "18:20"]])];
+    const best = [section("6", [["MONDAY", "10:00", "11:20"]])];
+    expect(pick([worse, best])).toEqual([{ index: 1, title: "Recomendada", detail: "La mejor en días, huecos y horas" }]);
+  });
+
+  it("never picks a full section when another option has seats", () => {
+    const full = [section("3", [["MONDAY", "10:00", "12:00"]], 0)];
+    expect(pick([full, compact, oneDay]).map((p) => p.index)).toEqual([2, 1]);
+  });
+
+  it("still compares the known classes when every option has the same course without times", () => {
+    const untimed = section("9", []);
+    expect(pick([[...compact, untimed], [...oneDay, untimed]])).toHaveLength(2);
+    expect(pick([[untimed], [untimed]])).toEqual([]);
+  });
+
+  it("still shows when some options have more courses without times than others", () => {
+    const [x, y] = [section("8", []), section("9", [])];
+    // The one with two unknown courses looks free of gaps, but can't win over better known ones.
+    const picks = pick([[...compact, x], [...oneDay, x], [section("7", [["MONDAY", "12:00", "13:00"]]), x, y]]);
+    expect(picks.map((p) => p.index)).toEqual([1, 0]);
   });
 });
 
@@ -110,7 +144,7 @@ it("keeps untimed options without awarding them a time advantage", async () => {
   const untimed = section("4", []);
   const known = compact[0];
   const stats = [scheduleStats([untimed]), scheduleStats([known])];
-  expect(optionHighlights(stats).some((h) => h.index === 0)).toBe(false);
+  expect(weekPicks(stats).some((p) => p.index === 0)).toBe(false);
   expect(optionSummary([untimed], stats[0]).notes[0].text).toMatch(/sin horario/);
   for (const mode of ["default", "earlyEnd", "fewestDays", "fewestGaps", "lateStart"] as const) {
     expect(findBestSchedules([[untimed, known]], { mode, limit: 1 }).schedules).toEqual([[known]]);

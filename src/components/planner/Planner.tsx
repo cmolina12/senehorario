@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { blockEvents, courseColor, visibleRange } from "@/lib/calendar-events";
 import { CBU_SOURCE, type FitSource } from "@/lib/fit-sources";
 import { cn } from "@/lib/format";
-import { optionHighlights, optionSummary, programSeatNote } from "@/lib/highlights";
+import { optionSummary, programSeatNote, weekPicks } from "@/lib/highlights";
 import { isProfileEmpty } from "@/lib/reservations";
 import { scheduleStats } from "@/lib/preferences";
 import {
@@ -67,7 +67,7 @@ export function Planner() {
   // The catalog may publish several terms at once; work on one at a time.
   // A non-empty selection pins the term; otherwise use the user's pick or the newest term seen.
   const optionStats = useMemo(() => schedules.map(scheduleStats), [schedules]);
-  const highlights = useMemo(() => optionHighlights(optionStats), [optionStats]);
+  const picks = useMemo(() => weekPicks(optionStats), [optionStats]);
   const profile = useProfile();
   // Seats per program only matter once the student says who they are.
   const optionQuotas = useReservations(isProfileEmpty(profile.profile) ? [] : (schedules[scheduleIndex] ?? []), planner.verifiedAt);
@@ -354,7 +354,8 @@ export function Planner() {
                 : null
             }
             preferences={preferences}
-            highlights={highlights}
+            schedules={schedules}
+            picks={picks}
             summary={summary}
             onPreferencesChange={planner.setPreferences}
             profile={profile}
