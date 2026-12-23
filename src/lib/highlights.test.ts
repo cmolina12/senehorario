@@ -91,10 +91,10 @@ describe("optionSummary", () => {
     const { stats, notes } = optionSummary(week, scheduleStats(week));
     expect(stats[0]).toEqual({ value: "3 días", label: "jue y vie libres" });
     expect(stats[1]).toEqual({ value: "Sin huecos", label: "entre clases" });
+    expect(stats[3]).toEqual({ value: "3 días", label: "con una sola clase" });
     expect(notes).toEqual([
-      { icon: "bi-alarm", text: "Un día con clase a las 6:30", warn: true },
-      { icon: "bi-people", text: "C5 sección 5 solo tiene 2 cupos", warn: true },
-      { icon: "bi-1-circle", text: "3 días con una sola clase" },
+      { icon: "bi-alarm", text: "Un día con clase a las 6:30" },
+      { icon: "bi-people", text: "C5 sección 5 solo tiene 2 cupos" },
     ]);
   });
 });

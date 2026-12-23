@@ -110,28 +110,26 @@ export interface SummaryNote {
   text: string;
   /** Bootstrap icon class. */
   icon: string;
-  /** Something to watch out for (6:30 classes, no lunch, few seats). */
-  warn?: boolean;
 }
 
 export interface OptionSummary {
-  /** Days, gaps and hours, the numbers that define the week. */
+  /** Days, gaps, hours and single-class days, the numbers that define the week. */
   stats: SummaryStat[];
-  /** Notes worth a glance, warnings first. */
+  /** Things to watch out for (6:30 classes, no lunch, few seats). */
   notes: SummaryNote[];
 }
 
 const shortDay = (d: DayOfWeek) => dayName(d).slice(0, 3).toLowerCase();
 
-/** What an option's week is like: three key numbers and a few notes. */
+/** What an option's week is like: a few key numbers and what to watch out for. */
 export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats, programNote?: ProgramNote | null): OptionSummary {
   const stats: SummaryStat[] = [];
   const notes: SummaryNote[] = [];
   if (s.unknownTimes) {
-    notes.push({ icon: "bi-clock-history", warn: true, text: untimedNote(schedule) });
+    notes.push({ icon: "bi-clock-history", text: untimedNote(schedule) });
   }
   for (const code of combinedCourses(schedule)) {
-    notes.push({ icon: "bi-exclamation-triangle", warn: true, text: cycleWarning(code) });
+    notes.push({ icon: "bi-exclamation-triangle", text: cycleWarning(code) });
   }
   if (programNote) notes.push(programNote);
   const days = (n: number) => `${n} ${plural(n, "día", "días")}`;
@@ -150,12 +148,12 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats, pr
         : { value: "Sin huecos", label: "entre clases" },
     );
     stats.push({ value: `${clock(s.earliestStart)}–${clock(s.latestEnd)}`, label: "de clase" });
-    if (s.earlyDays > 0) notes.push({ icon: "bi-alarm", text: `${s.earlyDays === 1 ? "Un día" : `${s.earlyDays} días`} con clase a las 6:30`, warn: true });
+    if (s.singleClassDays > 0) stats.push({ value: days(s.singleClassDays), label: "con una sola clase" });
+    if (s.earlyDays > 0) notes.push({ icon: "bi-alarm", text: `${s.earlyDays === 1 ? "Un día" : `${s.earlyDays} días`} con clase a las 6:30` });
     if (s.lunchlessDays > 0) {
       notes.push({
         icon: "bi-cup-hot",
         text: `${s.lunchlessDays === 1 ? "Un día" : `${s.lunchlessDays} días`} sin tiempo para almorzar`,
-        warn: true,
       });
     }
   }
@@ -170,10 +168,8 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats, pr
     notes.push({
       icon: "bi-people",
       text: n <= 0 ? `${name} no tiene cupos` : `${name} solo tiene ${n} ${plural(n, "cupo", "cupos")}`,
-      warn: true,
     });
   }
-  if (s.singleClassDays > 0) notes.push({ icon: "bi-1-circle", text: `${days(s.singleClassDays)} con una sola clase` });
   return { stats, notes };
 }
 
@@ -209,7 +205,7 @@ export function programSeatNote(
   const name = `${tightest.section.courseCode} sección ${tightest.section.sectionId}`;
   const { quota } = tightest;
   const key = sectionKey(tightest.section);
-  if (!quota) return { key, icon: "bi-person-x", text: `${name} no recibe a tu programa`, warn: true };
+  if (!quota) return { key, icon: "bi-person-x", text: `${name} no recibe a tu programa` };
   if (quota.available > 3) return null;
   // From "otros programas" or their own group, these are the seats they can use.
   const n = quota.available;
@@ -217,7 +213,6 @@ export function programSeatNote(
     key,
     icon: "bi-people",
     text: n <= 0 ? `${name} no tiene cupos para tu programa` : `${name} solo tiene ${n} ${plural(n, "cupo", "cupos")} para tu programa`,
-    warn: true,
   };
 }
 
