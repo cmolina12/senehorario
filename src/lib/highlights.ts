@@ -42,7 +42,7 @@ export const PICK_MODES: SortMode[] = ["default", ...CRITERIA.map((c) => c.mode)
 export interface WeekPick {
   index: number;
   title: string;
-  /** The number behind the title: "4 días", "desde las 11:00". */
+  /** The number behind the title (its first part): "4 días", "desde las 11:00". */
   detail: string;
 }
 
@@ -83,7 +83,7 @@ export function weekPicks(stats: ScheduleStats[]): WeekPick[] {
     ...[...byIndex].map(([index, wins]) => ({
       index,
       title: listJoin(wins.map(({ label }, i) => (i === 0 ? label : label.toLowerCase()))),
-      detail: wins.map(({ fact }) => fact).join(" · "),
+      detail: wins[0].fact,
     })),
   ];
 }
@@ -180,7 +180,7 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats, pr
 function untimedNote(schedule: ScheduledSection[]): string {
   const codes = [...new Set(schedule.filter(hasNoTime).map((s) => s.courseCode))];
   const one = codes.length === 1;
-  return `${listJoin(codes)} ${one ? "aparece" : "aparecen"} sin horario en la oferta: no ${one ? "cuenta" : "cuentan"} en estas cifras y ${one ? "podría" : "podrían"} chocar.`;
+  return `${listJoin(codes)} ${one ? "aparece" : "aparecen"} sin horario en la oferta y ${one ? "podría" : "podrían"} chocar con otra clase.`;
 }
 
 type ProgramNote = SummaryNote & { key: string };

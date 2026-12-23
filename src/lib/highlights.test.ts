@@ -29,7 +29,7 @@ describe("weekPicks", () => {
     // Fewer days wins overall; `compact` has no gaps and ends earlier.
     expect(pick([compact, oneDay])).toEqual([
       { index: 1, title: "Recomendada", detail: "1 día" },
-      { index: 0, title: "Menos huecos y sales más temprano", detail: "sin huecos · hasta las 9:00" },
+      { index: 0, title: "Menos huecos y sales más temprano", detail: "sin huecos" },
     ]);
   });
 

@@ -13,7 +13,7 @@ import { formatTerm } from "@/lib/terms";
 import type { ScheduledSection } from "@/lib/types";
 import { AgendaView } from "./AgendaView";
 import { NrcList } from "./NrcList";
-import { OptionInsights } from "./OptionInsights";
+import { OptionStats, OptionWarnings } from "./OptionInsights";
 import { PreferencesPanel } from "./PreferencesPanel";
 import { SharePanel } from "./SharePanel";
 import { WeekPicks } from "./WeekPicks";
@@ -222,12 +222,9 @@ export function CalendarView({
         </div>
       )}
 
-      {schedule && !error && (
-        <div className={cn(searching && "opacity-60 transition-opacity delay-300")}>
-          <OptionInsights
-            optionIndex={optionIndex}
-            summary={summary}
-          />
+      {schedule && !error && summary && (
+        <div className={cn("empty:hidden", searching && "opacity-60 transition-opacity delay-300")}>
+          <OptionWarnings summary={summary} />
         </div>
       )}
 
@@ -269,6 +266,7 @@ export function CalendarView({
               <AgendaView schedule={schedule} onSelect={onEventClick} courseOrder={courseOrder} />
             </div>
             <OffGridLists schedule={schedule} courseOrder={courseOrder} onSelect={onEventClick} />
+            {summary && <OptionStats optionIndex={optionIndex} summary={summary} />}
           </>
         )}
       </div>
