@@ -322,7 +322,7 @@ function TimeMock() {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 rounded-md bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--text-secondary)_14%,transparent)_0_5px,transparent_5px_10px)] px-2 py-1.5 text-2xs font-semibold text-[var(--text-secondary)]">
-        <i className="bi bi-slash-circle"></i> Almuerzo · 12:30–13:30
+        <i className="bi bi-slash-circle"></i> Almuerzo · 12:30–1:30 p.&nbsp;m.
       </div>
       <div className="flex gap-1">
         {["L", "M", "I", "J", "V"].map((d) => (

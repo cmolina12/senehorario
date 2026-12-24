@@ -53,7 +53,7 @@ describe("buildIcs", () => {
     expect(unfolded).toContain("RRULE:FREQ=WEEKLY;UNTIL=20270523T045959Z");
     expect(unfolded).toContain("SUMMARY:MATE1203 · Cálculo Diferencial\\, Grupo\\; Especial");
     expect(unfolded).toContain("LOCATION:.Edif. SD .SD_402");
-    expect(unfolded).toContain("DESCRIPTION:Sección 1 · NRC 36109\\nProfesor: Alicia Perez Gutierrez\\nJueves 06:30–07:50");
+    expect(unfolded).toContain("DESCRIPTION:Sección 1 · NRC 36109\\nProfesor: Alicia Perez Gutierrez\\nJueves 6:30–7:50\u00a0a.\u00a0m.");
     expect(unfolded).toContain("DTSTAMP:20261117T120000Z");
   });
 

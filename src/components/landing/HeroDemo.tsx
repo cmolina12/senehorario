@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { COURSE_COLORS } from "@/lib/calendar-events";
+import { bareClock, hourLabel } from "@/lib/format";
 
 // A small, self-running preview of the planner for the landing page: it
 // flips between schedule options, and only the classes that change animate.
@@ -63,7 +64,6 @@ const END = 17;
 const ROW = 26; // px per hour
 const TOTAL_OPTIONS = 14; // shown in the switcher; the demo cycles through the first three
 
-const time = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 
 export function HeroDemo() {
   const [index, setIndex] = useState(0);
@@ -109,10 +109,10 @@ export function HeroDemo() {
         </div>
 
         <div className="flex">
-          <div className="w-9 shrink-0 pt-5">
+          <div className="w-11 shrink-0 pt-5">
             {Array.from({ length: END - START }, (_, i) => (
               <div key={i} style={{ height: ROW }} className="text-2xs leading-none text-fg-muted">
-                {START + i}:00
+                {hourLabel(START + i)}
               </div>
             ))}
           </div>
@@ -146,7 +146,7 @@ export function HeroDemo() {
                         }}
                       >
                         <div className="truncate text-2xs leading-tight font-bold text-fg">{c.code}</div>
-                        <div className="truncate text-2xs leading-tight text-fg-secondary">{time(c.start)}</div>
+                        <div className="truncate text-2xs leading-tight text-fg-secondary">{bareClock(c.start * 60)}</div>
                       </div>
                     ))}
                 </div>

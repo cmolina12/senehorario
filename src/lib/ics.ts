@@ -1,7 +1,7 @@
 // Calendar export (.ics) for one schedule option: one weekly repeating event
 // per class meeting (and a single event per one-off session), in Bogotá time, between the meeting's first and last day.
 
-import { dayName, formatLocation, titleCase } from "./format";
+import { dayName, formatLocation, shortRange, titleCase } from "./format";
 import type { DayOfWeek, ScheduledSection } from "./types";
 
 const TZ = "America/Bogota";
@@ -107,7 +107,7 @@ export function buildIcs(schedule: ScheduledSection[], calendarName: string, now
       const description = [
         `Sección ${section.sectionId} · NRC ${section.nrc}`,
         section.professors?.length ? `Profesor: ${titleCase(section.professors.join(", "))}` : "",
-        `${dayName(m.day)} ${m.start.slice(0, 5)}–${m.end.slice(0, 5)}`,
+        `${dayName(m.day)} ${shortRange(m.start, m.end)}`,
       ]
         .filter(Boolean)
         .join("\n");

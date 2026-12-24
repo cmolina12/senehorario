@@ -2,7 +2,7 @@
 // a legend and the site's address. Uses the page's font and theme colors, so
 // it runs in the browser only.
 
-import { dayLabel } from "./format";
+import { dayLabel, hourLabel } from "./format";
 import type { ScheduleImageModel } from "./schedule-image";
 
 export type ImageFormat = "story" | "wide";
@@ -119,7 +119,7 @@ export async function renderScheduleImage(
 
   // Week grid.
   panel(grid.x, grid.y, grid.w, grid.h);
-  const timeW = story ? 86 : 72;
+  const timeW = story ? 108 : 88;
   const headH = story ? 64 : 52;
   const colW = (grid.w - timeW - 16) / model.days.length;
   const hours = model.endHour - model.startHour;
@@ -137,7 +137,7 @@ export async function renderScheduleImage(
     ctx.moveTo(gx, y);
     ctx.lineTo(grid.x + grid.w - 16, y);
     ctx.stroke();
-    if (h < hours) text(`${model.startHour + h}:00`, gx - 14, y + (story ? 26 : 21), "600", story ? 22 : 18, theme.muted, undefined, "right");
+    if (h < hours) text(hourLabel(model.startHour + h), gx - 14, y + (story ? 26 : 21), "600", story ? 22 : 18, theme.muted, undefined, "right");
   }
 
   const pad = story ? 12 : 9;
@@ -171,7 +171,10 @@ export async function renderScheduleImage(
       const withSection = b.section ? `${b.code} · ${b.section}` : b.code;
       const heading =
         [withHalf(withSection), withHalf(b.code), withSection, b.code].find((h) => fits(h, "800", big, inner)) ?? b.code;
-      const time = b.online && fits(`${b.time} · Virtual`, "600", small, inner) ? `${b.time} · Virtual` : b.time;
+      // The hour labels already tell morning from afternoon, so a. m./p. m. goes first when space is short.
+      const bareTime = b.time.replace(/\s[ap]\.\s*m\.$/, "");
+      const times = b.online ? [`${b.time} · Virtual`, `${bareTime} · Virtual`, b.time] : [b.time];
+      const time = times.find((t) => fits(t, "600", small, inner)) ?? bareTime;
       let line = y + pad + big * 0.85;
       text(heading, left, line, "800", big, theme.text);
       for (const [value, weight] of [

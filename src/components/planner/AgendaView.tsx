@@ -1,5 +1,5 @@
 import { courseColor } from "@/lib/calendar-events";
-import { dayName, formatLocation, shortTime, titleCase, WEEK_DAYS } from "@/lib/format";
+import { dayName, formatLocation, isHalfTerm, sectionTitle, timeLabel, WEEK_DAYS } from "@/lib/format";
 import { toMinutes } from "@/lib/scheduler";
 import type { Meeting, ScheduledSection } from "@/lib/types";
 import type { SelectedEventInfo } from "./usePlanner";
@@ -76,21 +76,21 @@ function AgendaItem({
         background: `color-mix(in srgb, ${color} var(--event-tint), var(--surface))`,
       }}
     >
-      <div className="w-12 shrink-0 text-xs leading-5 text-fg-secondary">
-        <div className="font-semibold text-fg">{shortTime(meeting.start)}</div>
-        <div>{shortTime(meeting.end)}</div>
+      <div className="w-[4.25rem] shrink-0 text-xs leading-5 text-fg-secondary">
+        <div className="font-semibold text-fg">{timeLabel(meeting.start)}</div>
+        <div>{timeLabel(meeting.end)}</div>
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold">
           {section.courseCode} · {section.sectionId}
-          {(section.ptrm === "8A" || section.ptrm === "8B") && (
+          {isHalfTerm(section) && (
             <span className="ml-1.5 text-xs text-fg-secondary">
               <span className="sr-only">· ciclo </span>
               {section.ptrm}
             </span>
           )}
         </div>
-        <div className="truncate text-xs text-fg-secondary">{titleCase(section.courseTitle ?? "")}</div>
+        <div className="truncate text-xs text-fg-secondary">{sectionTitle(section)}</div>
         <div className="truncate text-xs text-fg-muted">{formatLocation(meeting.location)}</div>
       </div>
     </button>

@@ -51,6 +51,20 @@ describe("scheduleToEvents", () => {
     expect(events.map((e) => e.classNames)).toEqual([["ev-short"], []]);
   });
 
+  it("gives longer classes more title lines", () => {
+    const events = scheduleToEvents(
+      [
+        section("1", "A", [
+          ["MONDAY", "11:00:00", "12:20:00"],
+          ["TUESDAY", "11:00:00", "12:50:00"],
+          ["WEDNESDAY", "11:00:00", "13:50:00"],
+        ]),
+      ],
+      ["A"],
+    );
+    expect(events.map((e) => e.classNames)).toEqual([[], ["ev-title-2"], ["ev-title-3"]]);
+  });
+
   it("marks pinned sections", () => {
     const sec = {
       nrc: "1",
@@ -79,7 +93,7 @@ describe("scheduleToEvents", () => {
     expect(events[0].extendedProps?.color).toBe(COURSE_COLORS[0]);
     expect(events[2].extendedProps?.color).toBe(COURSE_COLORS[1]);
     expect(events[0].title).toContain("Cálculo &lt;B&gt;Diferencial&lt;/B&gt;");
-    expect(events[0].title).toContain("06:30–07:50");
+    expect(events[0].title).toContain('6:30<span class="ev-until">–7:50</span><span class="ev-meridiem">&nbsp;a.\u00a0m.</span>');
   });
 
   it("gives overlapping cycles separate keyboard targets and exact times", () => {

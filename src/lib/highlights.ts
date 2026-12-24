@@ -1,7 +1,7 @@
 // The best weeks among all the options (fewest days, fewest gaps…) and the
 // summary of the one on screen, written from the same numbers the sort orders use.
 
-import { dayName, plural, WEEK_DAYS } from "./format";
+import { dayName, minutesLabel, minutesRange, plural, WEEK_DAYS } from "./format";
 import { compareStats, type ScheduleStats, type SortMode } from "./preferences";
 import { isProfileEmpty, quotaUncertain, quotaForMe, type Profile, type ProgramQuota } from "./reservations";
 import { hasNoTime, sectionKey, type DayOfWeek, type ScheduledSection } from "./types";
@@ -26,13 +26,13 @@ const CRITERIA: {
     label: "Sales más temprano",
     mode: "earlyEnd",
     gain: (s, base) => base.latestEnd - s.latestEnd,
-    fact: (s) => `hasta las ${clock(s.latestEnd)}`,
+    fact: (s) => `hasta ${atTime(s.latestEnd)}`,
   },
   {
     label: "Empiezas más tarde",
     mode: "lateStart",
     gain: (s, base) => s.earliestStart - base.earliestStart,
-    fact: (s) => `desde las ${clock(s.earliestStart)}`,
+    fact: (s) => `desde ${atTime(s.earliestStart)}`,
   },
 ];
 
@@ -42,7 +42,7 @@ export const PICK_MODES: SortMode[] = ["default", ...CRITERIA.map((c) => c.mode)
 export interface WeekPick {
   index: number;
   title: string;
-  /** The number behind the title (its first part): "4 días", "desde las 11:00". */
+  /** The number behind the title (its first part): "4 días", "desde las 11:00 a. m.". */
   detail: string;
 }
 
@@ -88,8 +88,6 @@ export function weekPicks(stats: ScheduleStats[]): WeekPick[] {
   ];
 }
 
-const clock = (minutes: number) =>
-  `${Math.floor(minutes / 60)}:${String(Math.round(minutes % 60)).padStart(2, "0")}`;
 
 function duration(minutes: number): string {
   const h = Math.floor(minutes / 60);
@@ -119,6 +117,9 @@ export interface OptionSummary {
   notes: SummaryNote[];
 }
 
+/** "las 5:20 p. m.", but "la 1:50 p. m." */
+const atTime = (minutes: number) => `${Math.floor(minutes / 60) % 12 === 1 ? "la" : "las"} ${minutesLabel(minutes)}`;
+
 const shortDay = (d: DayOfWeek) => dayName(d).slice(0, 3).toLowerCase();
 
 /** What an option's week is like: a few key numbers and what to watch out for. */
@@ -147,9 +148,9 @@ export function optionSummary(schedule: ScheduledSection[], s: ScheduleStats, pr
         ? { value: duration(s.gapMinutes), label: "de huecos" }
         : { value: "Sin huecos", label: "entre clases" },
     );
-    stats.push({ value: `${clock(s.earliestStart)}–${clock(s.latestEnd)}`, label: "de clase" });
+    stats.push({ value: minutesRange(s.earliestStart, s.latestEnd), label: "de clase" });
     if (s.singleClassDays > 0) stats.push({ value: days(s.singleClassDays), label: "con una sola clase" });
-    if (s.earlyDays > 0) notes.push({ icon: "bi-alarm", text: `${s.earlyDays === 1 ? "Un día" : `${s.earlyDays} días`} con clase a las 6:30` });
+    if (s.earlyDays > 0) notes.push({ icon: "bi-alarm", text: `${s.earlyDays === 1 ? "Un día" : `${s.earlyDays} días`} con clase a las 6:30\u00a0a.\u00a0m.` });
     if (s.lunchlessDays > 0) {
       notes.push({
         icon: "bi-cup-hot",
