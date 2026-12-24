@@ -63,18 +63,24 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
-        <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
-        {/* Shared-plan links carry course codes and NRCs in the query string;
+        {/* Only the real site reports visits, not localhost or preview deployments.
+            Shared-plan links carry course codes and NRCs in the query string;
             report only the path (plus campaign tags) so plans never reach analytics. */}
         <Script id="gtag-init" strategy="afterInteractive">
-          {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag("js", new Date());
-var gaQuery = new URLSearchParams(location.search);
-var gaKept = new URLSearchParams();
-gaQuery.forEach(function (v, k) { if (k.indexOf("utm_") === 0) gaKept.append(k, v); });
-var gaSearch = gaKept.toString();
-gtag("config", "${GA_ID}", { page_location: location.origin + location.pathname + (gaSearch ? "?" + gaSearch : "") });`}
+          {`if (location.hostname === "${new URL(SITE_URL).hostname}") {
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag("js", new Date());
+  var gaQuery = new URLSearchParams(location.search);
+  var gaKept = new URLSearchParams();
+  gaQuery.forEach(function (v, k) { if (k.indexOf("utm_") === 0) gaKept.append(k, v); });
+  var gaSearch = gaKept.toString();
+  gtag("config", "${GA_ID}", { page_location: location.origin + location.pathname + (gaSearch ? "?" + gaSearch : "") });
+  var gaScript = document.createElement("script");
+  gaScript.async = true;
+  gaScript.src = "https://www.googletagmanager.com/gtag/js?id=${GA_ID}";
+  document.head.appendChild(gaScript);
+}`}
         </Script>
       </body>
     </html>
