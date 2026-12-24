@@ -5,6 +5,7 @@
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { hourLabel, minutesLabel } from "./format";
 
 export type BrandTheme = "light" | "dark";
 
@@ -92,7 +93,6 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
-const time = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 
 /** 1200×630 design; `scale` renders it larger (2 for a crisp README banner). */
 export function BrandCard({ theme, mascot, scale = 1 }: { theme: BrandTheme; mascot: string; scale?: number }) {
@@ -101,7 +101,7 @@ export function BrandCard({ theme, mascot, scale = 1 }: { theme: BrandTheme; mas
 
   const colWidth = 80;
   const rowHeight = 40;
-  const gridLeft = 46;
+  const gridLeft = 54;
 
   return (
     <div
@@ -264,7 +264,7 @@ export function BrandCard({ theme, mascot, scale = 1 }: { theme: BrandTheme; mas
                 }}
               >
                 <div style={{ width: u(gridLeft - 8), fontSize: u(11), fontWeight: 500, color: p.cardMuted, marginTop: u(-1) }}>
-                  {`${START + i}:00`}
+                  {hourLabel(START + i)}
                 </div>
               </div>
             ))}
@@ -286,7 +286,7 @@ export function BrandCard({ theme, mascot, scale = 1 }: { theme: BrandTheme; mas
                 }}
               >
                 <div style={{ fontSize: u(12), fontWeight: 800 }}>{code}</div>
-                <div style={{ fontSize: u(11), fontWeight: 500, color: p.cardMuted }}>{time(start)}</div>
+                <div style={{ fontSize: u(11), fontWeight: 500, color: p.cardMuted }}>{minutesLabel(start * 60)}</div>
               </div>
             ))}
             {/* Blocked lunch */}

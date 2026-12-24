@@ -12,7 +12,7 @@ import {
   formatLocation,
   plural,
   shortDate,
-  shortTime,
+  shortRange,
   termLabel,
   titleCase,
 } from "@/lib/format";
@@ -157,7 +157,7 @@ export function DetailsDrawer({
                   <li key={i} className="flex items-baseline gap-3 px-3 py-2.5 text-sm">
                     <span className="w-20 shrink-0">{dayName(m.day)}</span>
                     <span className="shrink-0">
-                      {shortTime(m.start)}–{shortTime(m.end)}
+                      {shortRange(m.start, m.end)}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-right text-xs text-fg-muted" title={formatLocation(m.location)}>
                       {formatLocation(m.location)}
@@ -187,7 +187,7 @@ export function DetailsDrawer({
                         {dayName(m.day).slice(0, 3)} {shortDate(m.startDate!)}
                       </span>
                       <span className="shrink-0">
-                        {shortTime(m.start)}–{shortTime(m.end)}
+                        {shortRange(m.start, m.end)}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-right text-xs text-fg-muted" title={formatLocation(m.location)}>
                         {formatLocation(m.location)}

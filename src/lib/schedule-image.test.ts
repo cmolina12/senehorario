@@ -33,7 +33,7 @@ describe("buildImageModel", () => {
     expect(model.days).toEqual(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"]);
     expect([model.startHour, model.endHour]).toEqual([6, 19]);
     expect(model.blocks).toMatchObject([
-      { day: 0, code: "AAAA1000", section: "1", half: null, time: "6:30–7:50", lane: 0, lanes: 1, online: false, title: "Cálculo Diferencial" },
+      { day: 0, code: "AAAA1000", section: "1", half: null, time: "6:30–7:50\u00a0a.\u00a0m.", lane: 0, lanes: 1, online: false, title: "Cálculo Diferencial" },
       { day: 3, online: true },
     ]);
   });
@@ -72,7 +72,7 @@ describe("buildImageModel", () => {
       { includeNrcs: false },
     );
     expect(model.legend.map((r) => r.detail)).toEqual(["Sec. 1", "Sec. 5"]);
-    expect(model.notes).toEqual(["Sin horario fijo: PRAC3991", "AAAA1000: Sáb 13 mar · 08:00–10:50"]);
+    expect(model.notes).toEqual(["Sin horario fijo: PRAC3991", "AAAA1000: Sáb 13 mar · 8:00–10:50\u00a0a.\u00a0m."]);
     // A one-off Saturday session doesn't add a Saturday column.
     expect(model.days).not.toContain("SATURDAY");
   });

@@ -12,7 +12,7 @@ import {
   seatLevel,
   sessionLabel,
   sessionsSummary,
-  shortTime,
+  shortRange,
   termLabel,
   titleCase,
 } from "@/lib/format";
@@ -127,7 +127,7 @@ export function MeetingChips({ section }: { section: Section }) {
     <>
       {section.meetings.map((m, i) => (
         <Chip key={i}>
-          {dayLabel(m.day)} {shortTime(m.start)}–{shortTime(m.end)}
+          {dayLabel(m.day)} {shortRange(m.start, m.end)}
         </Chip>
       ))}
       {delivery && (

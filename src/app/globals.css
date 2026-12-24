@@ -346,31 +346,111 @@
   font-size: 0.625rem;
 }
 
+/* On one line, break-all cuts a long title at the letter ("Biología
+   Celular-Lab…") instead of dropping the whole last word. */
 .ev-title {
   font-size: 0.6875rem;
   color: var(--text-secondary);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
+  word-break: break-all;
   overflow: hidden;
 }
 
-/* Wraps after the dash when 8A and 8B classes share a slot side by side. */
+/* Longer classes have room for the title to wrap. */
+.ev-title-2 .ev-title,
+.ev-title-3 .ev-title {
+  -webkit-line-clamp: 2;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.ev-title-3 .ev-title {
+  -webkit-line-clamp: 3;
+}
+
 .ev-time {
   margin-top: auto;
   font-size: 0.6875rem;
   color: var(--text-secondary);
 }
 
-/* 8A and 8B classes in the same slot sit side by side. When that leaves a
-   sliver, drop the title so the code and the time still fit. */
+/* In a sliver, drop the title so the code and the time still fit. */
 .fc .fc-timegrid-event .fc-event-main {
   container-type: inline-size;
 }
 
 @container (max-width: 100px) {
-  .ev-title {
+  .ev-title,
+  .ev-meridiem {
     display: none;
+  }
+}
+
+/* Half-semester classes: the 8A/8B badge never gets cut off; the section gives
+   way first. */
+.ev-half .ev-code,
+.ev-half .ev-meta {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.ev-half .ev-course wbr {
+  display: none;
+}
+
+.ev-half .ev-course,
+.ev-half .ev-badge,
+.ev-half .ev-pin {
+  flex: none;
+}
+
+.ev-half .ev-section {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 8A and 8B classes in the same slot sit side by side, so the badge moves to
+   its own line under the code ("8A · 1"), and the code shrinks to fit. */
+@container (max-width: 110px) {
+  .ev-half .ev-title {
+    display: none;
+  }
+
+  .ev-half .ev-code {
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .ev-half .ev-course {
+    font-size: clamp(0.5625rem, 18cqi, 0.75rem);
+  }
+
+  .ev-half .ev-meta {
+    font-size: 0.6875rem;
+    white-space: nowrap;
+  }
+
+  .ev-half .ev-badge {
+    order: -1;
+    margin-left: 0;
+  }
+
+  .ev-half .ev-time {
+    line-height: 1.15;
+  }
+}
+
+/* Measured on the block itself: the tightest ones also give up some padding. */
+@container (max-width: 80px) {
+  .ev-half .ev {
+    padding: 3px 4px;
   }
 }
 
@@ -415,6 +495,71 @@
 
   .ev-code:has(~ .ev-time .ev-virtual) {
     padding-right: 13px;
+  }
+}
+
+/* Side-by-side halves: the icon sits on the badge's line, so the code keeps
+   the full width. */
+@container (max-width: 110px) {
+  .ev-half .ev-code:has(~ .ev-time .ev-virtual) {
+    padding-right: 0;
+  }
+
+  .ev-half .ev-virtual {
+    top: 18px;
+    right: 4px;
+  }
+
+  /* Under an hour there's room for three tight lines: code, badge and time. */
+  .fc .ev-short.ev-half .ev-code,
+  .fc .ev-short.ev-half .ev-meta,
+  .fc .ev-short.ev-half .ev-time {
+    width: 100%;
+    font-size: 0.625rem;
+    line-height: 1;
+  }
+
+  .fc .ev-short.ev-half .ev-badge {
+    font-size: inherit;
+    line-height: 1;
+    vertical-align: baseline;
+  }
+
+  .fc .ev-short.ev-half .ev-course {
+    font-size: clamp(0.5625rem, 18cqi, 0.6875rem);
+  }
+}
+
+@container (max-width: 80px) {
+  .fc .ev-short.ev-half .ev {
+    padding: 2px 4px;
+    row-gap: 0;
+  }
+}
+
+/* The code itself needs two lines here (see courseHtml), which leaves room for
+   the start time only. */
+@container (max-width: 50px) {
+  .ev-half .ev-course wbr {
+    display: inline;
+  }
+
+  .ev-half .ev-until {
+    display: none;
+  }
+
+  .ev-half .ev-virtual {
+    top: 27px;
+  }
+
+  .fc .ev-short.ev-half .ev-time {
+    display: none;
+  }
+}
+
+@container (max-width: 32px) {
+  .ev-half .ev-time {
+    font-size: 0.5625rem;
   }
 }
 

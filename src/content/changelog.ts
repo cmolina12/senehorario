@@ -17,6 +17,16 @@ export const CHANGELOG: ChangelogEntry[] = [
   // ---- diciembre 2026 ----
   {
     date: "2026-12",
+    tag: "Mejora",
+    text: "Cuando una clase 8A y una 8B van a la misma hora, el calendario muestra el código y el ciclo de cada una.",
+  },
+  {
+    date: "2026-12",
+    tag: "Mejora",
+    text: "Las clases largas muestran el nombre completo del curso siempre que cabe, y todas las horas van en formato de 12 horas (a. m. y p. m.).",
+  },
+  {
+    date: "2026-12",
     tag: "Nuevo",
     text: "Encuentra tu horario más rápido: arriba del calendario ves en miniatura la semana recomendada, la de menos días, la de menos huecos, la que termina más temprano y la que empieza más tarde. Toca una para verla.",
   },

@@ -77,7 +77,7 @@ describe("optionSummary", () => {
       stats: [
         { value: "1 día", label: "a la semana" },
         { value: "5 h", label: "de huecos" },
-        { value: "10:00–18:00", label: "de clase" },
+        { value: "10:00\u00a0a.\u00a0m.–6:00\u00a0p.\u00a0m.", label: "de clase" },
       ],
       notes: [],
     });
@@ -93,7 +93,7 @@ describe("optionSummary", () => {
     expect(stats[1]).toEqual({ value: "Sin huecos", label: "entre clases" });
     expect(stats[3]).toEqual({ value: "3 días", label: "con una sola clase" });
     expect(notes).toEqual([
-      { icon: "bi-alarm", text: "Un día con clase a las 6:30" },
+      { icon: "bi-alarm", text: "Un día con clase a las 6:30\u00a0a.\u00a0m." },
       { icon: "bi-people", text: "C5 sección 5 solo tiene 2 cupos" },
     ]);
   });

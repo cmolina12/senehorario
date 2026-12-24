@@ -82,9 +82,9 @@ export function shortDate(iso: string): string {
   return `${day} ${MONTHS[month - 1] ?? ""}`.trim();
 }
 
-/** "Sáb 22 ago · 07:00–09:50" for a one-off dated session. */
+/** "Sáb 22 ago · 7:00–9:50 a. m." for a one-off dated session. */
 export const sessionLabel = (m: Meeting) =>
-  `${dayLabel(m.day)} ${shortDate(m.startDate!)} · ${shortTime(m.start)}–${shortTime(m.end)}`;
+  `${dayLabel(m.day)} ${shortDate(m.startDate!)} · ${shortRange(m.start, m.end)}`;
 
 /** "10 sesiones · 6 ago – 26 nov" for sections with many dated sessions. */
 export const sessionsSummary = (sessions: Meeting[]) =>
@@ -109,8 +109,49 @@ export const clockTime = (date: Date) =>
 /** Joins class names, skipping falsy values. */
 export const cn = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(" ");
 
-/** "06:30:00" -> "06:30" */
-export const shortTime = (time: string) => time.slice(0, 5);
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** Non-breaking, like clockTime. */
+const meridiem = (minutes: number) => (minutes % 1440 < 720 ? "a.\u00a0m." : "p.\u00a0m.");
+const hour12 = (minutes: number) => Math.floor(minutes / 60) % 12 || 12;
+
+/** Minutes since midnight as "6:30", without a. m./p. m. */
+export const bareClock = (minutes: number) => `${hour12(minutes)}:${String(Math.round(minutes % 60)).padStart(2, "0")}`;
+
+/** Minutes since midnight as "6:30 a. m." */
+export const minutesLabel = (minutes: number) => `${bareClock(minutes)}\u00a0${meridiem(minutes)}`;
+
+/** A whole hour for a compact axis: 17 -> "5 p. m." */
+export const hourLabel = (hour: number) => `${hour12(hour * 60)}\u00a0${meridiem(hour * 60)}`;
+
+/** "18:30:00" -> "6:30 p. m." */
+export const timeLabel = (time: string) => minutesLabel(minutesOf(time));
+
+/** "6:30–7:50 a. m.", or "11:00 a. m.–6:20 p. m." when it crosses noon. */
+export function minutesRange(start: number, end: number): string {
+  const from = meridiem(start) === meridiem(end) ? bareClock(start) : minutesLabel(start);
+  return `${from}–${minutesLabel(end)}`;
+}
+
+/**
+ * A class's hours in pieces, since very narrow blocks drop the closing
+ * a. m./p. m. and then the end. Only the end is marked ("11:00–12:20 p. m."): under
+ * twelve hours, that leaves a single reading.
+ */
+export function shortRangeParts(start: string, end: string): { from: string; to: string; meridiem: string } {
+  const [from, to] = [minutesOf(start), minutesOf(end)];
+  const first = to - from < 720 ? bareClock(from) : minutesLabel(from);
+  return { from: first, to: bareClock(to), meridiem: meridiem(to) };
+}
+
+/** "11:00:00", "12:20:00" -> "11:00–12:20 p. m." */
+export function shortRange(start: string, end: string): string {
+  const parts = shortRangeParts(start, end);
+  return `${parts.from}–${parts.to}\u00a0${parts.meridiem}`;
+}
+
+/** Whether a section runs for only half the semester. */
+export const isHalfTerm = (section: Pick<Section, "ptrm">) => section.ptrm === "8A" || section.ptrm === "8B";
 
 export function cicloLabel(section: Pick<Section, "ptrm">): string {
   if (section.ptrm === "8A") return "Primer ciclo (8A)";
@@ -143,6 +184,22 @@ export function titleCase(text: string): string {
     if (!isFirst && MINOR_WORDS.has(lower)) return lower;
     return lower.charAt(0).toUpperCase() + lower.slice(1);
   });
+}
+
+/**
+ * A section's title for places that already show its cycle. The catalog adds
+ * "(CICLO 1 DE 8 SEMANAS)" to half-semester courses; it repeats the 8A/8B badge
+ * and is wrong for courses offered in both cycles, since they share one title.
+ */
+export function sectionTitle(section: Pick<Section, "ptrm"> & { courseTitle?: string }): string {
+  const title = section.courseTitle ?? "";
+  if (!isHalfTerm(section)) return titleCase(title);
+  return titleCase(
+    title
+      .replace(/\s*-?\s*CICLO\s+\d\s+(DE|-)\s+8\s+SEM[A-Z]*\.?/i, "")
+      .replace(/\s*\(\s*\)/, "")
+      .trim(),
+  );
 }
 
 export const ATTR_LABELS = [

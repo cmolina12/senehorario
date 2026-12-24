@@ -3,7 +3,7 @@
 // legend row per course, and notes for what the grid can't show.
 
 import { courseColor } from "./calendar-events";
-import { meetingDelivery, sessionLabel, sessionsSummary, shortTime, titleCase } from "./format";
+import { meetingDelivery, sessionLabel, isHalfTerm, sectionTitle, sessionsSummary, shortRange } from "./format";
 import { toMinutes } from "./scheduler";
 import type { DayOfWeek, ScheduledSection } from "./types";
 
@@ -22,7 +22,7 @@ export interface ImageBlock {
   section: string | null; // null for a course's merged 8A+8B block
   half: "8A" | "8B" | "8A+8B" | null;
   title: string;
-  time: string; // "6:30–7:50"
+  time: string; // "6:30–7:50 a. m."
   online: boolean;
 }
 
@@ -43,11 +43,6 @@ export interface ScheduleImageModel {
   notes: string[];
 }
 
-const isHalf = (ptrm: string) => ptrm === "8A" || ptrm === "8B";
-
-/** "06:30:00" -> "6:30", to keep blocks narrow. */
-const compactTime = (time: string) => shortTime(time).replace(/^0/, "");
-
 export function buildImageModel(
   schedule: ScheduledSection[],
   courseOrder: string[],
@@ -63,7 +58,7 @@ export function buildImageModel(
       const key = `${s.courseCode}|${m.day}|${m.start}|${m.end}`;
       const existing = raw.get(key);
       if (existing) {
-        if (isHalf(s.ptrm)) existing.halves.add(s.ptrm);
+        if (isHalfTerm(s)) existing.halves.add(s.ptrm);
         continue;
       }
       raw.set(key, {
@@ -75,10 +70,10 @@ export function buildImageModel(
         code: s.courseCode,
         section: s.sectionId,
         half: null,
-        title: titleCase(s.courseTitle ?? ""),
-        time: `${compactTime(m.start)}–${compactTime(m.end)}`,
+        title: sectionTitle(s),
+        time: shortRange(m.start, m.end),
         online: meetingDelivery(m.location) !== null,
-        halves: new Set(isHalf(s.ptrm) ? [s.ptrm] : []),
+        halves: new Set(isHalfTerm(s) ? [s.ptrm] : []),
       });
     }
   }
@@ -131,12 +126,12 @@ export function buildImageModel(
     .filter((sections) => sections.length > 0)
     .map((sections) => {
       const [first] = sections;
-      const parts = sections.map((s) => `Sec. ${s.sectionId}${isHalf(s.ptrm) ? ` (${s.ptrm})` : ""}`);
+      const parts = sections.map((s) => `Sec. ${s.sectionId}${isHalfTerm(s) ? ` (${s.ptrm})` : ""}`);
       if (includeNrcs) parts.push(`NRC ${sections.map((s) => s.nrc).join(", ")}`);
       return {
         color: colorOf(first.courseCode),
         code: first.courseCode,
-        title: titleCase(first.courseTitle ?? ""),
+        title: sectionTitle(first),
         detail: parts.join(" · "),
       };
     });

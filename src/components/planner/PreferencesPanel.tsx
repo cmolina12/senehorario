@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { IconButton, Popover } from "@/components/ui";
-import { cn, dayLabel, dayName, WEEK_DAYS } from "@/lib/format";
+import { cn, dayLabel, dayName, shortRange, timeLabel, WEEK_DAYS } from "@/lib/format";
 import {
   DEFAULT_PREFERENCES,
   SORT_OPTIONS,
@@ -135,7 +135,7 @@ export function PreferencesPanel({
                 <option value="">Sin límite</option>
                 {TIMES.filter((t) => t <= "12:00").map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {timeLabel(t)}
                   </option>
                 ))}
               </Select>
@@ -150,7 +150,7 @@ export function PreferencesPanel({
                 <option value="">Sin límite</option>
                 {TIMES.filter((t) => t >= "12:00").map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {timeLabel(t)}
                   </option>
                 ))}
               </Select>
@@ -192,7 +192,7 @@ export function PreferencesPanel({
                 <li key={b.id} className="flex items-center gap-2 py-1.5 pr-1 pl-3 text-sm">
                   <span className="w-20 shrink-0 font-semibold">{dayName(b.day)}</span>
                   <span className="text-fg-secondary">
-                    {b.start}–{b.end}
+                    {shortRange(b.start, b.end)}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-xs text-fg-muted">{b.label}</span>
                   <IconButton
@@ -206,25 +206,25 @@ export function PreferencesPanel({
             </ul>
           )}
           <div className="space-y-2 rounded-xl bg-surface-alt p-2.5">
-            <div className="grid grid-cols-3 gap-1.5">
-              <Select label="Día" value={draft.day} onChange={(v) => setDraft((d) => ({ ...d, day: v as DayOfWeek }))}>
-                {WEEK_DAYS.map((day) => (
-                  <option key={day} value={day}>
-                    {dayName(day)}
-                  </option>
-                ))}
-              </Select>
+            <Select label="Día" value={draft.day} onChange={(v) => setDraft((d) => ({ ...d, day: v as DayOfWeek }))}>
+              {WEEK_DAYS.map((day) => (
+                <option key={day} value={day}>
+                  {dayName(day)}
+                </option>
+              ))}
+            </Select>
+            <div className="grid grid-cols-2 gap-1.5">
               <Select label="Desde" value={draft.start} onChange={(v) => setDraft((d) => ({ ...d, start: v }))}>
                 {TIMES.map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {timeLabel(t)}
                   </option>
                 ))}
               </Select>
               <Select label="Hasta" value={draft.end} onChange={(v) => setDraft((d) => ({ ...d, end: v }))}>
                 {TIMES.map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {timeLabel(t)}
                   </option>
                 ))}
               </Select>

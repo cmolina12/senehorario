@@ -3,7 +3,7 @@
 // .ev* rules in globals.css.
 
 import type { EventInput } from "@fullcalendar/core";
-import { meetingDelivery, shortTime, titleCase, type Delivery } from "./format";
+import { isHalfTerm, meetingDelivery, sectionTitle, shortRangeParts, type Delivery } from "./format";
 import { toMinutes } from "./scheduler";
 import { sectionKey, type DayOfWeek, type Meeting, type ScheduledSection, type Section } from "./types";
 
@@ -64,6 +64,18 @@ function toDateTime(day: DayOfWeek, time: string): string {
   return `${date}T${h.padStart(2, "0")}:${(m ?? "00").padStart(2, "0")}:00`;
 }
 
+/**
+ * How much text a class has room for, from its length. Under an hour the code
+ * and time share a line; from 100 and 120 minutes the title can wrap to two
+ * and three lines (see .ev-short and .ev-title in globals.css).
+ */
+function sizeClass(minutes: number): string | null {
+  if (minutes < 60) return "ev-short";
+  if (minutes >= 120) return "ev-title-3";
+  if (minutes >= 100) return "ev-title-2";
+  return null;
+}
+
 function makeEvent(
   section: ScheduledSection,
   meeting: Meeting,
@@ -78,13 +90,12 @@ function makeEvent(
     courseCredits: section.courseCredits,
     color,
   };
-  // Under an hour there's no room for three lines (see .ev-short).
-  const short = toMinutes(meeting.end) - toMinutes(meeting.start) < 60;
+  const size = sizeClass(toMinutes(meeting.end) - toMinutes(meeting.start));
   return {
     title: html,
     start: toDateTime(meeting.day, meeting.start),
     end: toDateTime(meeting.day, meeting.end),
-    classNames: short ? [...classNames, "ev-short"] : classNames,
+    classNames: size ? [...classNames, size] : classNames,
     extendedProps,
   };
 }
@@ -100,12 +111,19 @@ const deliveryTag = (delivery: Delivery | null) =>
 // for screen readers and copied text.
 const badge = (ptrm: string) => `<span class="sr-only"> · ciclo </span><span class="ev-badge">${escapeHtml(ptrm)}</span>`;
 
+// The tightest side-by-side halves break the code after its letters ("MISW" / "4201").
+const courseHtml = (sec: ScheduledSection) => {
+  const code = escapeHtml(sec.courseCode);
+  return isHalfTerm(sec) ? code.replace(/^([A-Z]+)(?=\d)/, "$1<wbr>") : code;
+};
+
 function eventHtml(heading: string, sec: ScheduledSection, meeting: Meeting): string {
+  const { from, to, meridiem } = shortRangeParts(meeting.start, meeting.end);
   return (
     `<div class="ev">` +
     `<div class="ev-code">${heading}</div>` +
-    `<div class="ev-title">${escapeHtml(titleCase(sec.courseTitle ?? ""))}</div>` +
-    `<div class="ev-time">${shortTime(meeting.start)}–${shortTime(meeting.end)}${deliveryTag(meetingDelivery(meeting.location))}</div>` +
+    `<div class="ev-title">${escapeHtml(sectionTitle(sec))}</div>` +
+    `<div class="ev-time">${from}<span class="ev-until">–${to}</span><span class="ev-meridiem">&nbsp;${meridiem}</span>${deliveryTag(meetingDelivery(meeting.location))}</div>` +
     `</div>`
   );
 }
@@ -122,15 +140,17 @@ export function scheduleToEvents(
   pinned: ReadonlySet<string> = new Set(),
 ): EventInput[] {
   const heading = (sec: ScheduledSection, extra = "") =>
-    `${escapeHtml(sec.courseCode)} · ${escapeHtml(sec.sectionId)}${extra}${pinned.has(sectionKey(sec)) ? PIN_ICON : ""}`;
+    `<span class="ev-course">${courseHtml(sec)}</span>` +
+    `<span class="ev-meta"><span class="ev-section">&nbsp;· ${escapeHtml(sec.sectionId)}</span>` +
+    `${extra}${pinned.has(sectionKey(sec)) ? PIN_ICON : ""}</span>`;
   const order = courseOrder ?? [...new Set(schedule.map((s) => s.courseCode))];
   const colorFor = (code: string) => courseColor(order, code);
 
   // FullCalendar lays simultaneous halves side by side, with independent
   // start/end times and a keyboard target for each section.
   return schedule.flatMap((sec) => {
-    const isHalf = sec.ptrm === "8A" || sec.ptrm === "8B";
-    const cls = isHalf ? [`ptrm-${sec.ptrm.toLowerCase()}`] : [];
+    const isHalf = isHalfTerm(sec);
+    const cls = isHalf ? ["ev-half", `ptrm-${sec.ptrm.toLowerCase()}`] : [];
     const label = heading(sec, isHalf ? badge(sec.ptrm) : "");
     return sec.meetings.map((m) => makeEvent(sec, m, colorFor(sec.courseCode), eventHtml(label, sec, m), cls));
   });
