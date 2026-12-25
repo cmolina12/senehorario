@@ -96,11 +96,7 @@ export default function PrivacidadPage() {
               Usamos Google Analytics para saber cuántas personas visitan el sitio y qué funciones usan, por ejemplo si
               encontraron un horario o copiaron los NRCs. No le enviamos cuáles son tus cursos, tus NRCs ni tus
               planes. Google usa cookies y recibe datos como tu dirección IP, tu ubicación aproximada, tu dispositivo y
-              los enlaces externos que abres. Puedes bloquearlo con una{" "}
-              <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener" className={linkClass}>
-                extensión de Google para tu navegador
-              </a>{" "}
-              o con un bloqueador de rastreadores. Senéhorario funciona igual.
+              los enlaces externos que abres.
             </Item>
             <Item title="Enlaces para compartir">
               Un enlace de Compartir lleva tu plan dentro de la dirección (cursos y NRCs). Cualquiera que tenga el
