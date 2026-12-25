@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 const REPO_URL = "https://github.com/cmolina12/senehorario";
-const UPDATED = "7 de diciembre de 2026";
+const UPDATED = "25 de diciembre de 2026";
 
 const linkClass = "font-semibold underline underline-offset-2 hover:text-fg";
 
@@ -95,8 +95,11 @@ export default function PrivacidadPage() {
             <Item title="Google Analytics">
               Usamos Google Analytics para contar visitas y saber qué partes del sitio se usan. Google guarda
               cookies en tu navegador y procesa datos como tu dirección IP, tu ubicación aproximada, tu
-              dispositivo y las páginas que visitas. Solo le enviamos la dirección de la página, sin los
-              parámetros del enlace, así que tus cursos y tus planes no llegan a Google. Puedes bloquearlo con el{" "}
+              dispositivo y las páginas que visitas. Le enviamos la dirección de la página, sin los parámetros del
+              enlace, y avisos de que usaste algunas funciones: agregar un curso (y cuántos llevas), encontrar o no
+              un horario (y por qué no), copiar NRCs, descargar o copiar tu horario y compartir o abrir un plan. Esos
+              avisos no dicen qué cursos, NRCs ni planes son. Si abres un enlace a otro sitio, como el perfil de un
+              profesor, Google también recibe la dirección de ese enlace. Puedes bloquearlo con el{" "}
               <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener" className={linkClass}>
                 complemento de inhabilitación de Google
               </a>{" "}
