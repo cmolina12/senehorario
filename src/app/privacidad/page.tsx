@@ -93,15 +93,12 @@ export default function PrivacidadPage() {
               un profesor, se abre una búsqueda de Google con ese nombre para encontrar su perfil en Los Estudiantes.
             </Item>
             <Item title="Google Analytics">
-              Usamos Google Analytics para contar visitas y saber qué partes del sitio se usan. Google guarda
-              cookies en tu navegador y procesa datos como tu dirección IP, tu ubicación aproximada, tu
-              dispositivo y las páginas que visitas. Le enviamos la dirección de la página, sin los parámetros del
-              enlace, y avisos de que usaste algunas funciones: agregar un curso (y cuántos llevas), encontrar o no
-              un horario (y por qué no), copiar NRCs, descargar o copiar tu horario y compartir o abrir un plan. Esos
-              avisos no dicen qué cursos, NRCs ni planes son. Si abres un enlace a otro sitio, como el perfil de un
-              profesor, Google también recibe la dirección de ese enlace. Puedes bloquearlo con el{" "}
+              Usamos Google Analytics para saber cuántas personas visitan el sitio y qué funciones usan, por ejemplo si
+              encontraron un horario o copiaron los NRCs. No le enviamos cuáles son tus cursos, tus NRCs ni tus
+              planes. Google usa cookies y recibe datos como tu dirección IP, tu ubicación aproximada, tu dispositivo y
+              los enlaces externos que abres. Puedes bloquearlo con una{" "}
               <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener" className={linkClass}>
-                complemento de inhabilitación de Google
+                extensión de Google para tu navegador
               </a>{" "}
               o con un bloqueador de rastreadores. Senéhorario funciona igual.
             </Item>
