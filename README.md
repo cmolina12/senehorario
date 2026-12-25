@@ -57,7 +57,7 @@ flowchart LR
 - **Los horarios se generan en el navegador**, en un Web Worker para que la página siga respondiendo. Es un backtracking con un espacio por curso o por grupo «elige uno» que descarta una rama apenas algún curso se queda sin secciones compatibles, y guarda las 2.000 mejores combinaciones según el orden elegido, sin revisar las ramas que no pueden mejorarlas. Si hay demasiadas para revisarlas todas en poco más de un segundo, muestra las mejores que encontró.
 
 > [!TIP]
-> **Tus datos se quedan en tu navegador.** No hay cuentas ni base de datos: la selección, los planes y las preferencias viven en `localStorage`, y los links para compartir solo llevan el periodo, los códigos de los cursos y los NRCs. El sitio usa Google Analytics para contar visitas y ver qué partes se usan; las URLs se le reportan sin parámetros (salvo `utm_*`), así que los planes compartidos no llegan a la analítica.
+> **Tus datos se quedan en tu navegador.** No hay cuentas ni base de datos: la selección, los planes y las preferencias viven en `localStorage`, y los links para compartir solo llevan el periodo, los códigos de los cursos y los NRCs. El sitio usa Google Analytics para contar visitas y ver qué partes se usan; las URLs se le reportan sin parámetros (salvo `utm_*`), así que los planes compartidos no llegan a la analítica. También recibe algunos eventos de uso (`src/lib/analytics.ts`), como agregar un curso o copiar NRCs, sin decir cuáles.
 
 ## Hoja de ruta
 

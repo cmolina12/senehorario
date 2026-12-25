@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Popover } from "@/components/ui";
+import { track } from "@/lib/analytics";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/format";
 import { buildIcs } from "@/lib/ics";
@@ -40,6 +41,7 @@ export function SharePanel({
 
   const copyLink = async () => {
     if (await copyText(url)) {
+      track("plan_shared", { method: "copied" });
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     }
@@ -48,6 +50,7 @@ export function SharePanel({
   const nativeShare = async () => {
     try {
       await navigator.share({ title: "Mi horario en Senéhorario", url });
+      track("plan_shared", { method: "sent" });
     } catch {
       // Cancelled by the user; nothing to do.
     }
@@ -65,6 +68,7 @@ export function SharePanel({
     a.download = `senehorario-${term}-opcion-${optionNumber}.ics`;
     a.click();
     URL.revokeObjectURL(href);
+    track("schedule_exported", { format: "calendar" });
     setIcsNote(
       skipped > 0
         ? `${skipped} ${skipped === 1 ? "clase no tiene" : "clases no tienen"} fechas en la oferta y no se incluyeron.`

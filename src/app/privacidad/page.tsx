@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 const REPO_URL = "https://github.com/cmolina12/senehorario";
-const UPDATED = "7 de diciembre de 2026";
+const UPDATED = "25 de diciembre de 2026";
 
 const linkClass = "font-semibold underline underline-offset-2 hover:text-fg";
 
@@ -93,14 +93,10 @@ export default function PrivacidadPage() {
               un profesor, se abre una búsqueda de Google con ese nombre para encontrar su perfil en Los Estudiantes.
             </Item>
             <Item title="Google Analytics">
-              Usamos Google Analytics para contar visitas y saber qué partes del sitio se usan. Google guarda
-              cookies en tu navegador y procesa datos como tu dirección IP, tu ubicación aproximada, tu
-              dispositivo y las páginas que visitas. Solo le enviamos la dirección de la página, sin los
-              parámetros del enlace, así que tus cursos y tus planes no llegan a Google. Puedes bloquearlo con el{" "}
-              <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener" className={linkClass}>
-                complemento de inhabilitación de Google
-              </a>{" "}
-              o con un bloqueador de rastreadores. Senéhorario funciona igual.
+              Usamos Google Analytics para saber cuántas personas visitan el sitio y qué funciones usan, por ejemplo si
+              encontraron un horario o copiaron los NRCs. No le enviamos cuáles son tus cursos, tus NRCs ni tus
+              planes. Google usa cookies y recibe datos como tu dirección IP, tu ubicación aproximada, tu dispositivo y
+              los enlaces externos que abres.
             </Item>
             <Item title="Enlaces para compartir">
               Un enlace de Compartir lleva tu plan dentro de la dirección (cursos y NRCs). Cualquiera que tenga el

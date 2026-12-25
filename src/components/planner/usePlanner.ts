@@ -3,6 +3,7 @@
 // Selection state, schedule generation and persistence for the planner page.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { track, trackOnce, type AnalyticsEvents } from "@/lib/analytics";
 import * as api from "@/lib/api";
 import { scheduleToEvents } from "@/lib/calendar-events";
 import { mainCodeOf } from "@/lib/companions";
@@ -193,13 +194,15 @@ export function usePlanner() {
    * Stores a new selection and regenerates its schedule options. `preferred`
    * is the option to show: an index (kept if still valid) or a schedule to
    * find again among the new options, optionally with an index to use when
-   * it's no longer there.
+   * it's no longer there. `byStudent` tells the student's own changes from
+   * restoring a plan or re-checking the catalog, which analytics leaves out.
    */
   const applySelection = useCallback(
     (
       update: Selection,
       preferred: number | ScheduledSection[] | { match: ScheduledSection[]; fallback: number } = 0,
       prefs = preferencesRef.current,
+      byStudent = false,
     ) => {
       version.current++;
       preferredRef.current = typeof preferred === "number" || Array.isArray(preferred) ? preferred : preferred.match;
@@ -229,7 +232,15 @@ export function usePlanner() {
       );
       const blockedCodes = slots.filter((_, i) => candidates[i].length === 0).map((slot) => slot.join(" / "));
 
+      const fail = (reason: AnalyticsEvents["schedule_failed"]["reason"]) => {
+        if (byStudent) trackOnce("schedule_failed", { reason });
+      };
+
       const show = (options: ScheduledSection[][], error: string, more: boolean, complete: boolean) => {
+        // A single course fits by itself; it takes two for the planner to have found something.
+        if (byStudent && options.length > 0 && slots.length > 1) {
+          trackOnce("schedule_found", { course_count: slots.length });
+        }
         const validIndex = (i: number) => (i >= 0 && i < options.length ? i : 0);
         let index = 0;
         if (typeof preferred === "number") {
@@ -262,6 +273,7 @@ export function usePlanner() {
       }
       if (blockedCodes.length > 0) {
         const error = `Ninguna sección de ${blockedCodes.join(", ")} cumple tus preferencias. Revisa las secciones fijadas, los días libres y los bloques en Preferencias.`;
+        fail("preferences");
         show([], error, false, true);
         return;
       }
@@ -278,14 +290,28 @@ export function usePlanner() {
         let error = "";
         if (!result.complete && result.options.length === 0) {
           error = "Se agotó el tiempo de búsqueda. Puede haber horarios compatibles. Prueba con menos secciones.";
+          fail("timeout");
         } else if (result.reason) {
           const message = noSchedulesMessage(result.reason, slots.map((slot) => slot.join(" / ")));
           error = activeFilterCount(prefs) > 0 ? `${message} También puedes relajar tus preferencias.` : message;
+          fail("clash");
         }
         show(optionsOf(result, candidates), error, result.more, result.complete);
       });
     },
     [persist],
+  );
+
+  /** `applySelection` for changes the student makes. */
+  const applyEdit = useCallback(
+    (update: Selection, preferred: number | ScheduledSection[] = 0, prefs = preferencesRef.current) => {
+      const courses = Object.keys(update.sections);
+      if (courses.some((code) => !selection.sections[code])) {
+        track("course_added", { course_count: courses.length });
+      }
+      applySelection(update, preferred, prefs, true);
+    },
+    [applySelection, selection.sections],
   );
 
   // --- Selection actions ---
@@ -309,9 +335,9 @@ export function usePlanner() {
       } else {
         sections[course.code] = [...current, section];
       }
-      applySelection({ sections, meta });
+      applyEdit({ sections, meta });
     },
-    [selection, applySelection],
+    [selection, applyEdit],
   );
 
   /** `course` should already be narrowed to the active term. */
@@ -324,7 +350,7 @@ export function usePlanner() {
 
       const current = selection.sections[course.code] ?? [];
       const currentKeys = new Set(current.map(sectionKey));
-      applySelection({
+      applyEdit({
         sections: {
           ...selection.sections,
           [course.code]: [...current, ...toAdd.filter((s) => !currentKeys.has(sectionKey(s)))],
@@ -332,7 +358,7 @@ export function usePlanner() {
         meta: { ...selection.meta, [course.code]: metaOf(course, selection.meta[course.code]) },
       });
     },
-    [selection, applySelection],
+    [selection, applyEdit],
   );
 
   const removeCourse = useCallback(
@@ -342,9 +368,9 @@ export function usePlanner() {
       const meta = { ...selection.meta };
       delete sections[courseCode];
       delete meta[courseCode];
-      applySelection({ sections, meta });
+      applyEdit({ sections, meta });
     },
-    [selection, applySelection],
+    [selection, applyEdit],
   );
 
   const removeSection = useCallback(
@@ -360,9 +386,9 @@ export function usePlanner() {
         delete sections[courseCode];
         delete meta[courseCode];
       }
-      applySelection({ sections, meta });
+      applyEdit({ sections, meta });
     },
-    [selection, applySelection],
+    [selection, applyEdit],
   );
 
   const isSectionSelected = useCallback(
@@ -522,6 +548,7 @@ export function usePlanner() {
         option.length > 0 ? { match: option, fallback: shared.optionIndex } : shared.optionIndex,
       );
       if (changes.length === 0) setVerification({ sections, at: new Date() });
+      track("shared_plan_opened", {});
       // The shared selection isn't any of this browser's saved plans.
       setActivePlan(null);
       setNotice({
@@ -541,9 +568,9 @@ export function usePlanner() {
       preferencesRef.current = next;
       setPreferencesState(next);
       savePreferences(next);
-      applySelection(selection, 0, next);
+      applyEdit(selection, 0, next);
     },
-    [applySelection, selection],
+    [applyEdit, selection],
   );
 
   // Restore preferences and the last session on mount. localStorage isn't
@@ -585,8 +612,8 @@ export function usePlanner() {
 
   /** Replaces the "elige uno" groups and regenerates from the first option. */
   const setGroups = useCallback(
-    (groups: CourseGroups) => applySelection({ ...selection, groups }, 0),
-    [applySelection, selection],
+    (groups: CourseGroups) => applyEdit({ ...selection, groups }, 0),
+    [applyEdit, selection],
   );
 
   /**
@@ -597,11 +624,11 @@ export function usePlanner() {
     (courseCode: string, nrc: string) => {
       const pins = togglePinIn(selection.pins ?? {}, courseCode, nrc, selection.groups ?? []);
       const openDetails = selectedEvent;
-      applySelection({ ...selection, pins }, schedules[scheduleIndex] ?? 0);
+      applyEdit({ ...selection, pins }, schedules[scheduleIndex] ?? 0);
       // Keep the class details open (pinning from there shouldn't close them).
       if (openDetails) setSelectedEvent(openDetails);
     },
-    [applySelection, selection, schedules, scheduleIndex, selectedEvent],
+    [applyEdit, selection, schedules, scheduleIndex, selectedEvent],
   );
 
   const selectedCodes = useMemo(() => Object.keys(selection.sections), [selection.sections]);

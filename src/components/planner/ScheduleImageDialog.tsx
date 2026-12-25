@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { IconButton } from "@/components/ui";
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/format";
 import { buildImageModel } from "@/lib/schedule-image";
 import { renderScheduleImage, type ImageFormat } from "@/lib/schedule-image-draw";
@@ -81,6 +82,7 @@ export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term
     if (!file) return;
     try {
       await navigator.share({ files: [file], title: "Mi horario en Senéhorario" });
+      track("schedule_exported", { format: "image" });
     } catch {
       // Cancelled by the user.
     }
@@ -91,6 +93,7 @@ export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": image.blob })]);
       flash("Imagen copiada");
+      track("schedule_exported", { format: "image" });
     } catch {
       flash("No se pudo copiar. Usa Descargar.");
     }
@@ -102,6 +105,7 @@ export function ScheduleImageDialog({ open, onClose, schedule, courseOrder, term
     a.href = image.url;
     a.download = fileName;
     a.click();
+    track("schedule_exported", { format: "image" });
   };
 
   if (!rendered) return null;

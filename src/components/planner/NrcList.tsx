@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Popover } from "@/components/ui";
+import { track } from "@/lib/analytics";
 import { courseColor } from "@/lib/calendar-events";
 import { combinedCourses, cycleWarning } from "@/lib/highlights";
 import { copyText } from "@/lib/clipboard";
@@ -26,8 +27,9 @@ export function NrcList({
 }) {
   const [copied, setCopied] = useState<string | null>(null);
 
-  const copy = async (key: string, text: string) => {
+  const copy = async (key: string, text: string, nrcs?: "one" | "all") => {
     if (await copyText(text)) {
+      if (nrcs) track("nrc_copied", { scope: nrcs });
       setCopied(key);
       setTimeout(() => setCopied((c) => (c === key ? null : c)), 1500);
     }
@@ -92,14 +94,14 @@ export function NrcList({
                 </p>
                 <p className="truncate pl-1.5 text-xs text-fg-muted">{titleCase(s.courseTitle ?? "")}</p>
               </div>
-              <CopyChip label={s.nrc} done={copied === key} onCopy={() => copy(key, s.nrc)} title="Copiar NRC" mono />
+              <CopyChip label={s.nrc} done={copied === key} onCopy={() => copy(key, s.nrc, "one")} title="Copiar NRC" mono />
             </li>
           );
         })}
       </ul>
       <button
         type="button"
-        onClick={() => copy("all", allText)}
+        onClick={() => copy("all", allText, "all")}
         className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-on-accent transition hover:bg-accent-hover"
       >
         <i className={cn("bi", copied === "all" ? "bi-check-lg" : "bi-copy")} aria-hidden="true"></i>
